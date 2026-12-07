@@ -98,7 +98,7 @@ def run(dry_run=False, cluster_id=None, draft=False):
         logger.info(f"✅ Pre-Publish SEO Gate PASSED (Unique Title, Unique Keyword, {prose_words} real prose words, 0 mock markers).")
 
     # Step 3: Publish to Blogger.com
-    logger.info("\n--- [3/5] Publishing to Blogger (gpttype.blogspot.com) ---")
+    logger.info("\n--- [3/5] Publishing to Blogger (www.gpttyping.com) ---")
     post_meta = blogger.publish_post(
         title=article_data["title"],
         html_content=article_data["html_content"],

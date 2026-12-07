@@ -15,7 +15,7 @@ BLOGGER_CLIENT_ID = os.getenv("BLOGGER_CLIENT_ID", "").strip()
 BLOGGER_CLIENT_SECRET = os.getenv("BLOGGER_CLIENT_SECRET", "").strip()
 BLOGGER_REFRESH_TOKEN = os.getenv("BLOGGER_REFRESH_TOKEN", "").strip()
 BLOG_ID = os.getenv("BLOG_ID", "").strip()
-BLOG_URL = os.getenv("BLOG_URL", "https://gpttype.blogspot.com").strip().rstrip("/")
+BLOG_URL = os.getenv("BLOG_URL", "https://www.gpttyping.com").strip().rstrip("/")
 POST_STATUS = os.getenv("POST_STATUS", "LIVE").upper()  # 'LIVE' or 'DRAFT'
 
 # 3. Telegram Instant Reporting (Optional, free alerts to your phone)

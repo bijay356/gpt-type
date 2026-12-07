@@ -92,7 +92,7 @@ class ContentGenerator:
         for p in reversed(posts):
             if p.get("status", "LIVE") != "LIVE":
                 continue
-            url = (p.get("url") or "").strip()
+            url = (p.get("url") or "").strip().replace("https://gpttype.blogspot.com", BLOG_URL).replace("http://gpttype.blogspot.com", BLOG_URL)
             title = (p.get("title") or "").strip()
             pk = (p.get("primary_keyword") or "").lower().strip()
             if not url or not title or "/2026/" not in url or url in seen_urls:

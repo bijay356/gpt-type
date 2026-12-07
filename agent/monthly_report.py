@@ -189,7 +189,7 @@ def generate_and_send_report():
 
     report_html = (
         f"📊 <b>GPT-TYPE 4-Week Traffic &amp; SEO Report</b>\n"
-        f"<i>Date: {date_str} | gpttype.blogspot.com</i>\n"
+        f"<i>Date: {date_str} | www.gpttyping.com</i>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n\n"
         f"📈 <b>LIVE SITE TRAFFIC (Blogger Stats)</b>\n"
         f"• Last 7 Days: <b>{traffic['SEVEN_DAYS']:,} views</b> ({delta_7d})\n"
@@ -209,7 +209,7 @@ def generate_and_send_report():
         f"• Cloud Automation (GitHub): <b>$0.00</b>\n"
         f"• Hosting (Blogger): <b>$0.00</b>\n"
         f"• <b>Total Monthly Cost: $0.00</b>\n\n"
-        f"👉 <a href=\"https://search.google.com/search-console?resource_id=https%3A%2F%2Fgpttype.blogspot.com%2F\">Open Google Search Console</a> | "
+        f"👉 <a href=\"https://search.google.com/search-console?resource_id=https%3A%2F%2Fwww.gpttyping.com%2F\">Open Google Search Console</a> | "
         f"<a href=\"{BLOG_URL}\">Open GPT-TYPE</a>"
     )
 
