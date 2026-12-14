@@ -4005,13 +4005,17 @@ body.is-app .main-content {
       sp.wrongChars++;
       sp.secondErrors++;
       playSound('wrongkey');
+      sp.charIndex++;
 
       if (useShapedRendering) {
         const wordEl = document.getElementById('st-word-' + sp.wordIndex);
         if (wordEl) wordEl.classList.add('word-wrong');
       } else {
-        const charEl = document.getElementById(`st-char-${sp.wordIndex}-${sp.charIndex}`);
-        if (charEl) charEl.classList.add('char-wrong');
+        const charEl = document.getElementById(`st-char-${sp.wordIndex}-${sp.charIndex - 1}`);
+        if (charEl) {
+          charEl.classList.remove('char-correct');
+          charEl.classList.add('char-wrong');
+        }
       }
 
       if (sp.masterMode) {
@@ -4034,16 +4038,15 @@ body.is-app .main-content {
     const currentWordCharacters = getUnicodeCharacters(currentWord);
 
     if (useShapedRendering) {
+      if (sp.charIndex === 0) return;
+      sp.charIndex--;
       const wordEl = document.getElementById('st-word-' + sp.wordIndex);
       if (wordEl && wordEl.classList.contains('word-wrong')) {
         wordEl.classList.remove('word-wrong');
-        updateCaretPosition();
-        updateLiveMetrics();
-        return;
+        sp.wrongChars = Math.max(0, sp.wrongChars - 1);
+      } else {
+        sp.correctChars = Math.max(0, sp.correctChars - 1);
       }
-      if (sp.charIndex === 0) return;
-      sp.charIndex--;
-      sp.correctChars = Math.max(0, sp.correctChars - 1);
       updateCaretPosition();
       updateLiveMetrics();
       return;
@@ -4076,8 +4079,8 @@ body.is-app .main-content {
     } else {
       const charEl = document.getElementById(`st-char-${sp.wordIndex}-${sp.charIndex}`);
       if (charEl) {
-        if (charEl.classList.contains('char-correct')) sp.correctChars--;
-        if (charEl.classList.contains('char-wrong')) sp.wrongChars--;
+        if (charEl.classList.contains('char-correct')) sp.correctChars = Math.max(0, sp.correctChars - 1);
+        if (charEl.classList.contains('char-wrong')) sp.wrongChars = Math.max(0, sp.wrongChars - 1);
         charEl.className = 'st-char';
       }
     }
