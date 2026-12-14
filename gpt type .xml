@@ -775,6 +775,43 @@ body.is-app .main-content {
 }
 
 /* Header &amp; Navigation */
+.app-header {
+  margin-bottom: 0.35rem !important;
+}
+.app-view.active {
+  padding-top: 0.35rem !important;
+  padding-bottom: 0.85rem !important;
+}
+#viewClassic .classic-toolbar {
+  margin-bottom: 0.38rem !important;
+  padding: 0.35rem 0.7rem !important;
+}
+#viewClassic .classic-hud-bar {
+  margin-bottom: 0.28rem !important;
+  padding: 0.32rem 0.65rem !important;
+}
+#viewClassic .typing-stage {
+  margin-top: 0.25rem !important;
+  margin-bottom: 0.45rem !important;
+  padding: 0.45rem 0.75rem !important;
+}
+@media (max-width: 1360px) and (min-width: 901px) {
+  .brand-tagline {
+    display: none !important;
+  }
+  .nav-tab {
+    padding: 0.3rem 0.46rem !important;
+    font-size: 0.76rem !important;
+  }
+  .btn-download-app {
+    padding: 0 8px !important;
+    font-size: 0.73rem !important;
+  }
+}
+.st-live-hud {
+  flex-wrap: wrap !important;
+  gap: 1.5rem !important;
+}
 .nav-tabs {
   display: flex !important;
   align-items: center !important;
@@ -1909,21 +1946,21 @@ body.is-app .main-content {
         <div class='pill-group st-toggling-box' id='stTogglingBox'>
           <!-- Time Options: 30s 60s 2m 5m 30m 1h &#8734; -->
           <div class='st-options-track' id='stTimeOptions'>
-            <button class='pill-btn active' data-time='30' title='30 seconds'>30s</button>
+            <button class='pill-btn' data-time='30' title='30 seconds'>30s</button>
             <button class='pill-btn' data-time='60' title='60 seconds (1 min)'>60s</button>
             <button class='pill-btn' data-time='120' title='2 minutes'>2m</button>
             <button class='pill-btn' data-time='300' title='5 minutes'>5m</button>
-            <button class='pill-btn' data-time='1800' title='30 minutes'>30m</button>
+            <button class='pill-btn active' data-time='1800' title='30 minutes'>30m</button>
             <button class='pill-btn' data-time='3600' title='1 hour'>1h</button>
             <button class='pill-btn' data-time='0' title='Unlimited Time (Stopwatch)'>&#8734;</button>
           </div>
           <!-- Word Options: 100 200 300 500 1000 &#8734; -->
           <div class='st-options-track' id='stWordsOptions' style='display: none;'>
-            <button class='pill-btn active' data-words='100' title='100 words'>100</button>
+            <button class='pill-btn' data-words='100' title='100 words'>100</button>
             <button class='pill-btn' data-words='200' title='200 words'>200</button>
             <button class='pill-btn' data-words='300' title='300 words'>300</button>
             <button class='pill-btn' data-words='500' title='500 words'>500</button>
-            <button class='pill-btn' data-words='1000' title='1000 words'>1000</button>
+            <button class='pill-btn active' data-words='1000' title='1000 words'>1000</button>
             <button class='pill-btn' data-words='0' title='Unlimited Words'>&#8734;</button>
           </div>
         </div>
@@ -1948,7 +1985,7 @@ body.is-app .main-content {
       <!-- Live Stats HUD -->
       <div class='st-live-hud'>
         <div class='st-hud-metric'>
-          <span class='st-hud-val' id='stLiveTimer'>30s</span>
+          <span class='st-hud-val' id='stLiveTimer'>30:00</span>
           <span class='st-hud-lbl'>Time</span>
         </div>
         <div class='st-hud-metric'>
@@ -1956,8 +1993,20 @@ body.is-app .main-content {
           <span class='st-hud-lbl'>WPM</span>
         </div>
         <div class='st-hud-metric'>
+          <span class='st-hud-val' id='stLiveSpeed'>0</span>
+          <span class='st-hud-lbl'>Speed</span>
+        </div>
+        <div class='st-hud-metric'>
           <span class='st-hud-val' id='stLiveAcc'>100%</span>
-          <span class='st-hud-lbl'>Accuracy</span>
+          <span class='st-hud-lbl'>Acc</span>
+        </div>
+        <div class='st-hud-metric'>
+          <span class='st-hud-val' id='stLiveErrors'>0</span>
+          <span class='st-hud-lbl'>Errors</span>
+        </div>
+        <div class='st-hud-metric'>
+          <span class='st-hud-val' id='stLiveConsistency'>100%</span>
+          <span class='st-hud-lbl'>Consistency</span>
         </div>
       </div>
 
@@ -2048,8 +2097,10 @@ body.is-app .main-content {
           <div class='hud-stat'><span class='hud-val' id='statWpm'>0</span><span class='hud-lbl'>WPM</span></div>
           <div class='hud-stat'><span class='hud-val' id='statAccuracy'>100%</span><span class='hud-lbl'>Acc</span></div>
           <div class='hud-stat'><span class='hud-val' id='statTime'>00:00</span><span class='hud-lbl'>Time</span></div>
-          <div class='hud-stat'><span class='hud-val' id='statTyped'>0</span><span class='hud-lbl'>Typed</span></div>
+          <div class='hud-stat'><span class='hud-val' id='statSpeed'>0</span><span class='hud-lbl'>Speed</span></div>
           <div class='hud-stat'><span class='hud-val' id='statErrors'>0</span><span class='hud-lbl'>Errors</span></div>
+          <div class='hud-stat'><span class='hud-val' id='statConsistency'>100%</span><span class='hud-lbl'>Consist</span></div>
+          <span id='statTyped' style='display:none;'>0</span>
         </div>
         <div class='hud-nav-group'>
           <button class='btn-ctrl-sm' id='btnPrevLesson' title='Previous Lesson'>&#9664; Prev</button>
@@ -2124,7 +2175,7 @@ body.is-app .main-content {
       <path class='finger-path' d='M476.479,419.316c12.381-12.268,42.16-34.516,50.957-40.324c16.418-10.842,8.15-28.834-9.289-19.791-11.855,6.146-51.602,40.602-57.951,34.057' fill='none' id='finger-rightPinky' transform='translate(-10.414001-241.604819)'/>
       <path class='finger-path' d='M357.077,401.65c-2.476-.213-5.742-3.521-10.661-9.414c-26.474-31.703-55.667-34.346-63.162-17.867c17.557,10.336,45.352,33.574,50.786,56.691' fill='none' id='finger-rightThumb' transform='translate(-10.414001-241.604818)'/>
       <path class='finger-path' d='M399.274,364.857c-6.477,1.178-26.692-67.762-31.054-82.86-5.917-20.478-27.515-13.882-22.155,6.934c3.078,11.954,15.788,56.024,17.843,84.938' fill='none' id='finger-rightIndex' transform='translate(-10.414001-241.604818)'/>
-      <path class='hand-outline' d='M335.712,430.512c4.001,17.025,13.369,32.77,24.919,43.293c12.779,11.641,27.907,5.285,41.089,9.52c9.405,3.021,17.901,6.807,28.714,3.371c16.238-5.16,38.154-46.172,42.324-61.123c2.029-7.266,45.414-39.908,56.35-47.131c16.418-10.84,8.15-28.834-9.289-19.791-11.855,6.148-51.602,40.6' fill='none' id='righthand-outline' stroke-linecap='round' stroke-linejoin='bevel' stroke-width='2.27' transform='translate(-10.414001-241.604818)'/>
+      <path class='hand-outline' d='M335.712,430.512c4.001,17.025,13.369,32.77,24.919,43.293c12.779,11.641,27.907,5.285,41.089,9.52c9.405,3.021,17.901,6.807,28.714,3.371c16.238-5.16,38.154-46.172,42.324-61.123c2.029-7.266,45.414-39.908,56.35-47.131c16.418-10.84,8.15-28.834-9.289-19.791-11.855,6.148-51.602,40.602-57.951,34.057' fill='none' id='righthand-outline' stroke-linecap='round' stroke-linejoin='bevel' stroke-width='2.27' transform='translate(-10.414001-241.604818)'/>
       <path class='hand-palm' d='M467.905,401.214c-21.224-35.646-55.968-37.51-81.838-34.816' fill='none' id='righthand-palm' stroke-linecap='round' stroke-linejoin='bevel' stroke-width='2.27' transform='translate(-10.414001-241.604819)'/>
     </g>
   </g>
@@ -2147,10 +2198,13 @@ body.is-app .main-content {
       <div class='freeform-container'>
         <textarea class='freeform-textarea' id='freeformInput' placeholder='Start typing freely in any script or language...'/>
       </div>
-      <div class='freeform-stats-bar'>
+      <div class='freeform-stats-bar' style='flex-wrap:wrap;gap:0.75rem;'>
+        <span>WPM: <strong id='ffWpm'>0</strong></span>
+        <span>Speed: <strong id='ffSpeed'>0 cps</strong></span>
+        <span>Time: <strong id='ffTime'>00:00</strong></span>
         <span>Words: <strong id='ffWords'>0</strong></span>
-        <span>Characters: <strong id='ffChars'>0</strong></span>
-        <span>Estimated WPM: <strong id='ffWpm'>0</strong></span>
+        <span>Chars: <strong id='ffChars'>0</strong></span>
+        <span>Consistency: <strong id='ffConsistency'>100%</strong></span>
       </div>
     </section>
 
@@ -2175,6 +2229,8 @@ body.is-app .main-content {
         <div class='hud-item'><span class='hud-label'>Error:</span> <strong class='hud-val text-rose' id='gameErrors'>0</strong></div>
         <span class='hud-sep'>|</span>
         <div class='hud-item'><span class='hud-label'>WPM:</span> <strong class='hud-val text-amber' id='gameWpm'>0</strong></div>
+        <span class='hud-sep'>|</span>
+        <div class='hud-item'><span class='hud-label'>Consist:</span> <strong class='hud-val text-cyan' id='gameConsistency'>100%</strong></div>
         <span class='hud-sep'>|</span>
         <button class='btn-game-pause' id='btnGamePause' title='Pause / Resume Game (Ctrl+P, Esc, or Click)'>
           <span id='gamePauseIcon'>&#9208;</span>
@@ -2239,6 +2295,8 @@ body.is-app .main-content {
           <div class='hud-item'><span class='hud-label'>Acc:</span> <strong class='hud-val text-cyan' id='carHudAcc'>100%</strong></div>
           <span class='hud-sep'>|</span>
           <div class='hud-item'><span class='hud-label'>Err:</span> <strong class='hud-val text-rose' id='carHudErr'>0</strong></div>
+          <span class='hud-sep'>|</span>
+          <div class='hud-item'><span class='hud-label'>Consist:</span> <strong class='hud-val text-cyan' id='carHudConsist'>100%</strong></div>
           <span class='hud-sep'>|</span>
           <div class='hud-item'><span class='hud-label'>Dist:</span> <strong class='hud-val text-muted' id='carDistance'>0.00 km</strong></div>
           <span class='hud-sep'>|</span>
@@ -3034,14 +3092,14 @@ body.is-app .main-content {
     speedtest: {
       activeLang: DEFAULT_LANGUAGE,
       mode: 'time', // 'time' | 'words'
-      timeLimit: 30, // seconds
-      wordLimit: 100,
+      timeLimit: 1800, // 30 minutes default across all 123 languages
+      wordLimit: 1000, // 1000 words default across all 123 languages
       words: [],
       wordIndex: 0,
       charIndex: 0,
       status: 'ready', // 'ready' | 'running' | 'finished'
       timer: null,
-      timeLeft: 30,
+      timeLeft: 1800,
       elapsedSeconds: 0,
       correctChars: 0,
       wrongChars: 0,
@@ -3124,9 +3182,10 @@ body.is-app .main-content {
       if (ASSETS_AUDIO[key]) {
         try {
           const buffer = base64ToArrayBuffer(ASSETS_AUDIO[key]);
-          audioCtx.decodeAudioData(buffer, (decoded) => {
+          const p = audioCtx.decodeAudioData(buffer, (decoded) => {
             audioBuffers[key] = decoded;
           }, () => {});
+          if (p && typeof p.catch === 'function') p.catch(() => {});
         } catch(e) {}
       }
     }
@@ -3285,6 +3344,108 @@ body.is-app .main-content {
 
     const sel = document.getElementById('selectThemeSetting');
     if (sel && sel.value !== theme) sel.value = theme;
+
+    // Immediately repaint Ramayan Archery & Car Race canvases when user switches theme!
+    try { if (typeof drawGameScene === 'function') drawGameScene(); } catch (e) {}
+    try { if (typeof drawCarScene === 'function') drawCarScene(); } catch (e) {}
+  }
+
+  function getCanvasThemePalette() {
+    const t = state.theme || 'dark';
+    const palettes = {
+      light: {
+        isLight: true,
+        skyTop: '#60a5fa', skyBot: '#e0f2fe',
+        starColor: 'rgba(255,255,255,0.85)',
+        groundMain: '#15803d', groundTop: '#22c55e',
+        rekha: 'rgba(217, 119, 6, 0.9)',
+        badgeBg: 'rgba(255, 255, 255, 0.9)', badgeBorder: '#0284c7', badgeText: '#0369a1',
+        roadDark: '#475569', roadLight: '#64748b',
+        cityGroundTop: '#cbd5e1', cityGroundBot: '#94a3b8', cityBldg: '#475569', cityWin: '#fef08a',
+        desertSkyTop: '#38bdf8', desertSkyBot: '#fde68a', desertTop: '#f59e0b', desertBot: '#d97706', desertDune: '#fbbf24', cactus: '#15803d',
+        waterTop: '#38bdf8', waterBot: '#0284c7',
+        tunnelBg: '#1e293b', tunnelArch1: '#0284c7', tunnelArch2: '#f59e0b'
+      },
+      sepia: {
+        isLight: true,
+        skyTop: '#f59e0b', skyBot: '#fef3c7',
+        starColor: 'rgba(255,251,235,0.85)',
+        groundMain: '#78350f', groundTop: '#b45309',
+        rekha: 'rgba(180, 83, 9, 0.9)',
+        badgeBg: 'rgba(254, 243, 199, 0.92)', badgeBorder: '#b45309', badgeText: '#92400e',
+        roadDark: '#57534e', roadLight: '#78716c',
+        cityGroundTop: '#e7d7b9', cityGroundBot: '#c9b18a', cityBldg: '#78350f', cityWin: '#fde68a',
+        desertSkyTop: '#f59e0b', desertSkyBot: '#fde68a', desertTop: '#eab308', desertBot: '#b45309', desertDune: '#fcd34d', cactus: '#3f6212',
+        waterTop: '#0d9488', waterBot: '#115e59',
+        tunnelBg: '#292524', tunnelArch1: '#d97706', tunnelArch2: '#f59e0b'
+      },
+      cyberpunk: {
+        isLight: false,
+        skyTop: '#140826', skyBot: '#3b0764',
+        starColor: 'rgba(244,114,182,0.85)',
+        groundMain: '#2e1065', groundTop: '#ec4899',
+        rekha: 'rgba(34, 211, 238, 0.85)',
+        badgeBg: 'rgba(23, 17, 43, 0.85)', badgeBorder: '#ec4899', badgeText: '#f472b6',
+        roadDark: '#1e1136', roadLight: '#2a184a',
+        cityGroundTop: '#170a2b', cityGroundBot: '#2e1065', cityBldg: '#1f103d', cityWin: '#22d3ee',
+        desertSkyTop: '#3b0764', desertSkyBot: '#be185d', desertTop: '#701a75', desertBot: '#4a044e', desertDune: '#a21caf', cactus: '#22d3ee',
+        waterTop: '#1e1b4b', waterBot: '#4c1d95',
+        tunnelBg: '#0c0519', tunnelArch1: '#ec4899', tunnelArch2: '#22d3ee'
+      },
+      matrix: {
+        isLight: false,
+        skyTop: '#020b04', skyBot: '#062612',
+        starColor: 'rgba(34,197,94,0.85)',
+        groundMain: '#052e16', groundTop: '#22c55e',
+        rekha: 'rgba(74, 222, 128, 0.85)',
+        badgeBg: 'rgba(5, 16, 8, 0.88)', badgeBorder: '#22c55e', badgeText: '#4ade80',
+        roadDark: '#0a1f12', roadLight: '#11331e',
+        cityGroundTop: '#04140a', cityGroundBot: '#092b15', cityBldg: '#072411', cityWin: '#22c55e',
+        desertSkyTop: '#052e16', desertSkyBot: '#14532d', desertTop: '#166534', desertBot: '#052e16', desertDune: '#15803d', cactus: '#4ade80',
+        waterTop: '#042f2e', waterBot: '#064e3b',
+        tunnelBg: '#020904', tunnelArch1: '#22c55e', tunnelArch2: '#4ade80'
+      },
+      dracula: {
+        isLight: false,
+        skyTop: '#191a24', skyBot: '#282a36',
+        starColor: 'rgba(189,147,249,0.85)',
+        groundMain: '#1e3a2f', groundTop: '#50fa7b',
+        rekha: 'rgba(255, 121, 198, 0.8)',
+        badgeBg: 'rgba(40, 42, 54, 0.88)', badgeBorder: '#bd93f9', badgeText: '#bd93f9',
+        roadDark: '#21222c', roadLight: '#2c2f3f',
+        cityGroundTop: '#1c1d28', cityGroundBot: '#2b2d3c', cityBldg: '#343746', cityWin: '#f1fa8c',
+        desertSkyTop: '#44475a', desertSkyBot: '#ffb86c', desertTop: '#9c6644', desertBot: '#6b4226', desertDune: '#d4a373', cactus: '#50fa7b',
+        waterTop: '#1e293b', waterBot: '#3b4252',
+        tunnelBg: '#15161e', tunnelArch1: '#bd93f9', tunnelArch2: '#ff79c6'
+      },
+      nord: {
+        isLight: false,
+        skyTop: '#242933', skyBot: '#3b4252',
+        starColor: 'rgba(136,192,208,0.85)',
+        groundMain: '#2e403b', groundTop: '#8fbcbb',
+        rekha: 'rgba(136, 192, 208, 0.85)',
+        badgeBg: 'rgba(46, 52, 64, 0.88)', badgeBorder: '#88c0d0', badgeText: '#88c0d0',
+        roadDark: '#2e3440', roadLight: '#3b4252',
+        cityGroundTop: '#29303b', cityGroundBot: '#3b4252', cityBldg: '#434c5e', cityWin: '#ebcb8b',
+        desertSkyTop: '#4c566a', desertSkyBot: '#d08770', desertTop: '#b48ead', desertBot: '#5e81ac', desertDune: '#d8dee9', cactus: '#a3be8c',
+        waterTop: '#2e3440', waterBot: '#5e81ac',
+        tunnelBg: '#1f242d', tunnelArch1: '#88c0d0', tunnelArch2: '#81a1c1'
+      },
+      dark: {
+        isLight: false,
+        skyTop: '#090d16', skyBot: '#1e1b4b',
+        starColor: 'rgba(255,255,255,0.75)',
+        groundMain: '#064e3b', groundTop: '#047857',
+        rekha: 'rgba(245, 158, 11, 0.75)',
+        badgeBg: 'rgba(15, 23, 42, 0.78)', badgeBorder: 'rgba(56, 189, 248, 0.45)', badgeText: '#38bdf8',
+        roadDark: '#0f172a', roadLight: '#162032',
+        cityGroundTop: '#050814', cityGroundBot: '#0f172a', cityBldg: '#1e293b', cityWin: '#38bdf8',
+        desertSkyTop: '#7c2d12', desertSkyBot: '#d97706', desertTop: '#b45309', desertBot: '#78350f', desertDune: '#d97706', cactus: '#15803d',
+        waterTop: '#020617', waterBot: '#0c4a6e',
+        tunnelBg: '#02040a', tunnelArch1: '#d946ef', tunnelArch2: '#06b6d4'
+      }
+    };
+    return palettes[t] || palettes.dark;
   }
 
   function switchView(viewName) {
@@ -3993,9 +4154,19 @@ body.is-app .main-content {
     const accEl = document.getElementById('stLiveAcc');
     const input = document.getElementById('stHiddenInput');
 
+    function fmtClock(sec) {
+      sec = Math.max(0, Math.floor(sec || 0));
+      if (sec < 60) return sec + 's';
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+    window._gptFmtClock = fmtClock;
     if (timerEl) {
       if (sp.mode === 'time') {
-        timerEl.textContent = (sp.timeLimit === 0) ? '0s (∞)' : sp.timeLimit + 's';
+        timerEl.textContent = (sp.timeLimit === 0) ? '0s (∞)' : fmtClock(sp.timeLimit);
       } else if (sp.mode === 'zen') {
         timerEl.textContent = '0s (Zen)';
       } else {
@@ -4004,6 +4175,13 @@ body.is-app .main-content {
     }
     if (wpmEl) wpmEl.textContent = '0';
     if (accEl) accEl.textContent = '100%';
+    const spEl = document.getElementById('stLiveSpeed');
+    const errEl = document.getElementById('stLiveErrors');
+    const conEl = document.getElementById('stLiveConsistency');
+    if (spEl) spEl.textContent = '0';
+    if (errEl) errEl.textContent = '0';
+    if (conEl) conEl.textContent = '100%';
+    sp.keyTimestamps = [];
     if (input) input.value = GPT_INPUT_SENTINEL;
 
     const wrapper = document.getElementById('stWordsWrapper');
@@ -4039,7 +4217,7 @@ body.is-app .main-content {
         if (sp.timeLimit > 0) {
           sp.timeLeft--;
           const timerEl = document.getElementById('stLiveTimer');
-          if (timerEl) timerEl.textContent = sp.timeLeft + 's';
+          if (timerEl) timerEl.textContent = (window._gptFmtClock ? window._gptFmtClock(sp.timeLeft) : sp.timeLeft + 's');
 
           if (sp.timeLeft <= 0) {
             finishSpeedtest();
@@ -4069,18 +4247,44 @@ body.is-app .main-content {
     }, 1000);
   }
 
+  function calcCadenceConsistency(timestamps) {
+    if (!timestamps || timestamps.length < 4) return 100;
+    const recent = timestamps.slice(-60);
+    const diffs = [];
+    for (let i = 1; i < recent.length; i++) {
+      const dt = recent[i] - recent[i - 1];
+      if (dt > 15 && dt < 2500) diffs.push(dt);
+    }
+    if (diffs.length < 3) return 100;
+    const mean = diffs.reduce((a, b) => a + b, 0) / diffs.length;
+    if (mean <= 0) return 100;
+    const variance = diffs.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / diffs.length;
+    const cv = Math.sqrt(variance) / mean;
+    return Math.max(25, Math.min(100, Math.round(100 - cv * 55)));
+  }
+
   function updateLiveMetrics() {
     const sp = state.speedtest;
     const elapsed = Math.max(1, sp.elapsedSeconds);
     const minutes = elapsed / 60;
     const wpm = Math.round((sp.correctChars / 5) / minutes);
     const totalTyped = sp.correctChars + sp.wrongChars + sp.extraChars;
+    const rawWpm = Math.round((totalTyped / 5) / minutes);
     const acc = totalTyped > 0 ? Math.round((sp.correctChars / totalTyped) * 100) : 100;
+    const consist = (sp.wpmTimeline && sp.wpmTimeline.length >= 2)
+      ? calculateConsistency(sp.wpmTimeline)
+      : calcCadenceConsistency(sp.keyTimestamps);
 
     const wpmEl = document.getElementById('stLiveWpm');
+    const spEl = document.getElementById('stLiveSpeed');
     const accEl = document.getElementById('stLiveAcc');
+    const errEl = document.getElementById('stLiveErrors');
+    const conEl = document.getElementById('stLiveConsistency');
     if (wpmEl) wpmEl.textContent = wpm;
+    if (spEl) spEl.textContent = rawWpm;
     if (accEl) accEl.textContent = acc + '%';
+    if (errEl) errEl.textContent = sp.wrongChars + sp.extraChars;
+    if (conEl) conEl.textContent = consist + '%';
   }
 
   function handleSpeedtestKeydown(e) {
@@ -4371,6 +4575,8 @@ body.is-app .main-content {
 
   function processSpeedtestChar(char) {
     const sp = state.speedtest;
+    if (!sp.keyTimestamps) sp.keyTimestamps = [];
+    sp.keyTimestamps.push(Date.now());
     ensureSpeedtestWordsBuffer();
     let currentWord = sp.words[sp.wordIndex];
     if (!currentWord) {
@@ -5880,6 +6086,7 @@ body.is-app .main-content {
     cl.charIndex = 0;
     cl.correctCount = 0;
     cl.errorCount = 0;
+    cl.keyTimestamps = [];
     cl.startTime = null;
     clearInterval(cl.timer);
     cl.timer = null;
@@ -6167,6 +6374,8 @@ body.is-app .main-content {
   function processClassicKeyStroke(pressedKey, pressedCode, nativeChar) {
     const cl = state.classic;
     if (cl.charIndex >= cl.lessonText.length) return;
+    if (!cl.keyTimestamps) cl.keyTimestamps = [];
+    cl.keyTimestamps.push(Date.now());
 
     if (!cl.startTime) {
       cl.startTime = Date.now();
@@ -6446,12 +6655,18 @@ body.is-app .main-content {
     const statAcc = document.getElementById('statAccuracy');
     const statTyped = document.getElementById('statTyped');
     const statErrors = document.getElementById('statErrors');
+    const statSpeed = document.getElementById('statSpeed');
+    const statConsist = document.getElementById('statConsistency');
     const progressFill = document.getElementById('progressFill');
 
+    const rawSpeed = Math.round((total / 5) / elapsedMinutes);
+    const consist = calcCadenceConsistency(cl.keyTimestamps);
     if (statWpm) statWpm.textContent = wpm;
     if (statAcc) statAcc.textContent = acc + '%';
     if (statTyped) statTyped.textContent = cl.correctCount;
     if (statErrors) statErrors.textContent = cl.errorCount;
+    if (statSpeed) statSpeed.textContent = rawSpeed;
+    if (statConsist) statConsist.textContent = consist + '%';
 
     if (progressFill && cl.lessonText.length > 0) {
       const pct = Math.min(100, Math.round((cl.charIndex / cl.lessonText.length) * 100));
@@ -6814,6 +7029,7 @@ body.is-app .main-content {
     gameCombo = 1;
     gameTotalKeys = 0;
     gameCorrectKeys = 0;
+    window._gptGameKeyTs = [];
     gameStartTime = Date.now();
     lastMilestoneMinute = 0;
     lastMilestoneHundred = 0;
@@ -6861,6 +7077,8 @@ body.is-app .main-content {
     const elapsedMin = Math.max(0.05, (gameStartTime ? (now - gameStartTime - totalPausedTime) : 0) / 60000);
     const wpm = gameStartTime ? Math.round((gameCorrectKeys / 5) / elapsedMin) : 0;
     if (gameWpmEl) gameWpmEl.textContent = wpm;
+    const gameConEl = document.getElementById('gameConsistency');
+    if (gameConEl) gameConEl.textContent = calcCadenceConsistency(window._gptGameKeyTs) + '%';
   }
 
   function spawnDemonArrow() {
@@ -6904,6 +7122,8 @@ body.is-app .main-content {
 
     if (!['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'CapsLock'].includes(key)) {
       gameTotalKeys++;
+      if (!window._gptGameKeyTs) window._gptGameKeyTs = [];
+      window._gptGameKeyTs.push(Date.now());
     }
 
     if (isMatch) {
@@ -7216,6 +7436,8 @@ body.is-app .main-content {
         <div>Error: <strong style="color: #f43f5e;">${gameErrors}</strong></div>
         <span style="opacity: 0.5;">|</span>
         <div>WPM: <strong style="color: #f59e0b;">${wpm}</strong></div>
+        <span style="opacity: 0.5;">|</span>
+        <div>Consistency: <strong style="color: #a855f7;">${calcCadenceConsistency(window._gptGameKeyTs)}%</strong></div>
       </div>
       <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.85rem;">Survived: ${elapsedSec}s • Dino Acceleration Mode</p>
       <button class="btn-play" id="btnRestartGame">Play Again [ Space ]</button>
@@ -7235,29 +7457,45 @@ body.is-app .main-content {
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Sky Background
+    const pal = getCanvasThemePalette();
+    // Sky Background (Adapts to active Color Theme!)
     const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    sky.addColorStop(0, '#090d16');
-    sky.addColorStop(1, '#1e1b4b');
+    sky.addColorStop(0, pal.skyTop);
+    sky.addColorStop(1, pal.skyBot);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Stars
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    for (let i = 0; i < 28; i++) {
-      const sx = (i * 37) % canvas.width;
-      const sy = (i * 53) % 240;
-      ctx.fillRect(sx, sy, 2, 2);
+    // Sun & Clouds for Light/Sepia themes, Stars for Dark themes
+    if (pal.isLight) {
+      ctx.fillStyle = state.theme === 'sepia' ? 'rgba(245,158,11,0.55)' : 'rgba(253,224,71,0.85)';
+      ctx.beginPath();
+      ctx.arc(canvas.width - 110, 68, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      [[190, 62, 34], [430, 82, 42], [610, 56, 28]].forEach(([cx, cy, r]) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.55, 0, Math.PI * 2);
+        ctx.arc(cx + r * 0.45, cy - 6, r * 0.65, 0, Math.PI * 2);
+        ctx.arc(cx + r * 0.95, cy, r * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else {
+      ctx.fillStyle = pal.starColor;
+      for (let i = 0; i < 28; i++) {
+        const sx = (i * 37) % canvas.width;
+        const sy = (i * 53) % 240;
+        ctx.fillRect(sx, sy, 2, 2);
+      }
     }
 
     // Ground
-    ctx.fillStyle = '#064e3b';
+    ctx.fillStyle = pal.groundMain;
     ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
-    ctx.fillStyle = '#047857';
+    ctx.fillStyle = pal.groundTop;
     ctx.fillRect(0, canvas.height - 40, canvas.width, 6);
 
     // Lakshman Rekha (Safe Line)
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+    ctx.strokeStyle = pal.rekha;
     ctx.lineWidth = 3;
     ctx.setLineDash([6, 6]);
     ctx.beginPath();
@@ -7294,8 +7532,8 @@ body.is-app .main-content {
     const badgeX = canvas.width - badgeW - 14;
     const badgeY = 12;
 
-    ctx.fillStyle = gamePaused ? 'rgba(245, 158, 11, 0.25)' : 'rgba(15, 23, 42, 0.75)';
-    ctx.strokeStyle = gamePaused ? '#f59e0b' : 'rgba(56, 189, 248, 0.4)';
+    ctx.fillStyle = gamePaused ? 'rgba(245, 158, 11, 0.25)' : pal.badgeBg;
+    ctx.strokeStyle = gamePaused ? '#f59e0b' : pal.badgeBorder;
     ctx.lineWidth = 1;
     ctx.beginPath();
     if (ctx.roundRect) {
@@ -7306,7 +7544,7 @@ body.is-app .main-content {
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = gamePaused ? '#fbbf24' : '#38bdf8';
+    ctx.fillStyle = gamePaused ? '#f59e0b' : pal.badgeText;
     ctx.fillText(clockText, canvas.width - 22, badgeY + 5);
     ctx.restore();
 
@@ -7881,6 +8119,8 @@ body.is-app .main-content {
 
     if (!['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'CapsLock'].includes(key)) {
       carTotalKeys++;
+      if (!window._gptCarAllKeyTs) window._gptCarAllKeyTs = [];
+      window._gptCarAllKeyTs.push(Date.now());
     }
     const now = Date.now();
 
@@ -8008,6 +8248,8 @@ body.is-app .main-content {
 
     const errEl = document.getElementById('carHudErr');
     if (errEl) errEl.textContent = carErrors;
+    const carConEl = document.getElementById('carHudConsist');
+    if (carConEl) carConEl.textContent = calcCadenceConsistency(window._gptCarAllKeyTs) + '%';
 
     const distEl = document.getElementById('carDistance');
     const boundaryKm = getCarTargetBoundaryKm(carTimeLimit);
@@ -8065,48 +8307,65 @@ body.is-app .main-content {
     const boundaryKm = getCarTargetBoundaryKm(carTimeLimit);
     const ms = getCarCourseMilestones(boundaryKm);
 
-    // Active Environment Sectors
+    const pal = getCanvasThemePalette();
+    // Active Environment Sectors: alternates City <-> Desert smoothly as you drive, plus Ocean Bridge & Tunnel!
     const isBridge = (carDistanceKm >= ms.bridgeStartKm && carDistanceKm <= ms.bridgeEndKm);
     const isTunnel = (carDistanceKm >= ms.tunnelStartKm && carDistanceKm <= ms.tunnelEndKm);
+    const biomeSlot = Math.floor((carDistanceKm / 0.18) + (roadScroll / 1600)) % 2;
+    const isDesert = !isBridge && !isTunnel && (biomeSlot === 1);
+    const isCity = !isBridge && !isTunnel && (biomeSlot === 0);
 
-    // 1. Terrain Ground
+    // 1. Theme-Aware & Biome-Aware Terrain Ground
     if (isBridge) {
-      // Dark reflective water terrain for ocean bridge sector
       const waterGrad = ctx.createLinearGradient(0, 0, 0, h);
-      waterGrad.addColorStop(0, '#020617');
-      waterGrad.addColorStop(0.35, '#082f49');
-      waterGrad.addColorStop(1, '#0c4a6e');
+      waterGrad.addColorStop(0, pal.waterTop);
+      waterGrad.addColorStop(1, pal.waterBot);
       ctx.fillStyle = waterGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Shimmering reflective water waves
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
       for (let r = 0; r < 25; r++) {
         const ry = (r * 21 + (roadScroll * 0.4)) % h;
         const rwX = (r * 97) % w;
         ctx.fillRect(rwX, ry, 60, 2);
       }
     } else if (isTunnel) {
-      // Subterranean dark vault for tunnel sector
-      ctx.fillStyle = '#02040a';
+      ctx.fillStyle = pal.tunnelBg;
       ctx.fillRect(0, 0, w, h);
+    } else if (isDesert) {
+      // Golden Desert Route (sand dunes, warm desert tones!)
+      const desertGrad = ctx.createLinearGradient(0, 0, 0, h);
+      desertGrad.addColorStop(0, pal.desertSkyBot);
+      desertGrad.addColorStop(0.25, pal.desertTop);
+      desertGrad.addColorStop(1, pal.desertBot);
+      ctx.fillStyle = desertGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Soft rolling desert dune silhouettes along horizon
+      ctx.fillStyle = pal.desertDune;
+      ctx.globalAlpha = 0.35;
+      for (let d = 0; d < 6; d++) {
+        const dx = (d * 210 - (roadScroll * 0.05) % 210);
+        ctx.beginPath();
+        ctx.arc(dx, 95, 110, Math.PI, 0);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1.0;
     } else {
-      // Standard cyber highway terrain
+      // City Highway Terrain (adapts to selected Color Theme!)
       const groundGrad = ctx.createLinearGradient(0, 0, 0, h);
-      groundGrad.addColorStop(0, '#050814');
-      groundGrad.addColorStop(0.35, '#0b1329');
-      groundGrad.addColorStop(1, '#020617');
+      groundGrad.addColorStop(0, pal.cityGroundTop);
+      groundGrad.addColorStop(1, pal.cityGroundBot);
       ctx.fillStyle = groundGrad;
       ctx.fillRect(0, 0, w, h);
     }
 
     if (!isTunnel) {
-      // Clean sky backdrop without any artificial top rim line
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 12);
-      skyGrad.addColorStop(0, '#020617');
-      skyGrad.addColorStop(1, '#070c1e');
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 26);
+      skyGrad.addColorStop(0, isDesert ? pal.desertSkyTop : pal.skyTop);
+      skyGrad.addColorStop(1, isDesert ? pal.desertSkyBot : pal.skyBot);
       ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, w, horizonY + 12);
+      ctx.fillRect(0, 0, w, horizonY + 26);
     }
 
     // Road Projection Helpers
@@ -8161,7 +8420,7 @@ body.is-app .main-content {
       ctx.lineTo(cx2 + rw2, y2);
       ctx.lineTo(cx2 - rw2, y2);
       ctx.closePath();
-      ctx.fillStyle = (Math.abs(stripeIdx) % 2 === 0) ? '#162032' : '#0f172a';
+      ctx.fillStyle = (Math.abs(stripeIdx) % 2 === 0) ? pal.roadLight : pal.roadDark;
       ctx.fill();
 
       // Left Kerb / Bridge Railing
@@ -8390,8 +8649,93 @@ body.is-app .main-content {
       }
     }
 
-    // 4. Street Lamps (when not in tunnel or on bridge)
-    if (!isTunnel && !isBridge) {
+    // 3B. DYNAMIC ROADSIDE SCENERY (City Skyscrapers OR Desert Cacti & Rocks) + Biome Badge
+    if (isCity || isDesert) {
+      const propCount = 12;
+      const propTrack = 1600;
+      for (let p = 0; p < propCount; p++) {
+        const rawD = (p * (propTrack / propCount) - (roadScroll * 1.6)) % propTrack;
+        const dist = rawD < 0 ? rawD + propTrack : rawD;
+        const prog = 1.0 - (dist / propTrack);
+        if (prog > 0.06 && prog < 0.96) {
+          const pt = Math.pow(prog, 2.0);
+          const py = getY(pt);
+          const pcx = getCX(pt);
+          const prw = getRW(pt);
+
+          if (isCity) {
+            // Left & Right City Buildings with Lit Windows
+            const bW = (32 + (p % 3) * 14) * prog;
+            const bH = (65 + ((p * 29) % 75)) * prog;
+            const leftX = pcx - prw - (36 * prog) - bW;
+            const rightX = pcx + prw + (36 * prog);
+            ctx.fillStyle = pal.cityBldg;
+            ctx.fillRect(leftX, py - bH, bW, bH);
+            ctx.fillRect(rightX, py - bH * 0.9, bW, bH * 0.9);
+            if (prog > 0.22) {
+              ctx.fillStyle = pal.cityWin;
+              const winS = Math.max(2, 4 * prog);
+              for (let wy = 10 * prog; wy < bH - 10 * prog; wy += 12 * prog) {
+                for (let wx = 6 * prog; wx < bW - 8 * prog; wx += 10 * prog) {
+                  ctx.fillRect(leftX + wx, py - bH + wy, winS, winS);
+                  ctx.fillRect(rightX + wx, py - bH * 0.9 + wy, winS, winS);
+                }
+              }
+            }
+          } else if (isDesert) {
+            // Left & Right Desert Cacti & Red-Rock Mesas
+            const cH = 44 * prog;
+            const cW = Math.max(3, 8 * prog);
+            const lx = pcx - prw - (48 + (p % 3) * 24) * prog;
+            const rx = pcx + prw + (44 + ((p + 1) % 3) * 24) * prog;
+            ctx.fillStyle = pal.cactus;
+            // Left Saguaro Cactus
+            ctx.fillRect(lx, py - cH, cW, cH);
+            ctx.fillRect(lx - cW * 1.4, py - cH * 0.65, cW * 1.4, cW * 0.8);
+            ctx.fillRect(lx - cW * 1.4, py - cH * 0.88, cW * 0.8, cH * 0.28);
+            ctx.fillRect(lx + cW, py - cH * 0.5, cW * 1.3, cW * 0.8);
+            ctx.fillRect(lx + cW * 1.6, py - cH * 0.72, cW * 0.8, cH * 0.28);
+            // Right Desert Mesa / Rock or Cactus
+            if (p % 2 === 0) {
+              ctx.fillStyle = pal.desertBot;
+              ctx.beginPath();
+              ctx.moveTo(rx, py);
+              ctx.lineTo(rx + 18 * prog, py - 34 * prog);
+              ctx.lineTo(rx + 56 * prog, py - 34 * prog);
+              ctx.lineTo(rx + 72 * prog, py);
+              ctx.closePath();
+              ctx.fill();
+            } else {
+              ctx.fillRect(rx, py - cH * 0.9, cW, cH * 0.9);
+              ctx.fillRect(rx - cW * 1.2, py - cH * 0.55, cW * 1.2, cW * 0.75);
+            }
+          }
+        }
+      }
+    }
+
+    // Top-Center Biome Environment Pill
+    ctx.save();
+    const biomeLabel = isTunnel ? '🚇 CYBER TUNNEL' : (isBridge ? '🌊 OCEAN BRIDGE' : (isDesert ? '🏜️ DESERT HIGHWAY' : '🏙️ CITY EXPRESSWAY'));
+    ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    const bMet = ctx.measureText(biomeLabel);
+    const bpW = bMet.width + 20;
+    ctx.fillStyle = pal.badgeBg;
+    ctx.strokeStyle = pal.badgeBorder;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect((w - bpW) / 2, 12, bpW, 24, 12);
+    else ctx.rect((w - bpW) / 2, 12, bpW, 24);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.badgeText;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(biomeLabel, w / 2, 24);
+    ctx.restore();
+
+    // 4. Street Lamps (City mode only, clean desert open road in Desert mode)
+    if (isCity) {
       const lampCount = 10;
       const lampTrackLength = 1400;
       for (let i = 0; i < lampCount; i++) {
@@ -9288,6 +9632,7 @@ body.is-app .main-content {
     carCorrectKeys = 0;
     carErrors = 0;
     carRecentKeystrokes = [];
+    window._gptCarAllKeyTs = [];
     carRaceStartTime = Date.now();
     carLastFrameTime = performance.now();
 
@@ -9381,8 +9726,8 @@ body.is-app .main-content {
             <div class="car-res-val text-cyan">${carDistanceKm.toFixed(2)} / ${boundaryKm > 0 ? boundaryKm + ' km' : '∞'}</div>
           </div>
           <div class="car-res-box">
-            <div class="car-res-lbl">Typing Accuracy</div>
-            <div class="car-res-val ${acc >= 90 ? 'text-emerald' : 'text-rose'}">${acc}% (${carErrors} errors)</div>
+            <div class="car-res-lbl">Accuracy &amp; Consistency</div>
+            <div class="car-res-val ${acc >= 90 ? 'text-emerald' : 'text-rose'}">${acc}% • ${calcCadenceConsistency(window._gptCarAllKeyTs)}% (${carErrors} err)</div>
           </div>
         </div>
         <div class="car-overlay-actions">
@@ -9953,8 +10298,43 @@ body.is-app .main-content {
     // Classic Tutor Controls
     initClassicTutorControls();
 
-    // Freeform actions
+    // Freeform live metrics (WPM, Speed, Time, Consistency)
     const ffInput = document.getElementById('freeformInput');
+    if (ffInput && !ffInput._gptMetricsBound) {
+      ffInput._gptMetricsBound = true;
+      let ffStart = null;
+      let ffKeyTs = [];
+      ffInput.addEventListener('input', () => {
+        const val = ffInput.value || '';
+        const chars = val.length;
+        const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+        if (chars === 0) {
+          ffStart = null;
+          ffKeyTs = [];
+        } else {
+          if (!ffStart) ffStart = Date.now();
+          ffKeyTs.push(Date.now());
+        }
+        const sec = ffStart ? Math.max(1, Math.round((Date.now() - ffStart) / 1000)) : 0;
+        const wpm = sec > 0 ? Math.round((chars / 5) / (sec / 60)) : 0;
+        const cps = sec > 0 ? (chars / sec).toFixed(1) : '0';
+        const consist = calcCadenceConsistency(ffKeyTs);
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        const elW = document.getElementById('ffWords');
+        const elC = document.getElementById('ffChars');
+        const elWpm = document.getElementById('ffWpm');
+        const elSpd = document.getElementById('ffSpeed');
+        const elTime = document.getElementById('ffTime');
+        const elCon = document.getElementById('ffConsistency');
+        if (elW) elW.textContent = words;
+        if (elC) elC.textContent = chars;
+        if (elWpm) elWpm.textContent = wpm;
+        if (elSpd) elSpd.textContent = cps + ' cps';
+        if (elTime) elTime.textContent = m + ':' + s;
+        if (elCon) elCon.textContent = consist + '%';
+      });
+    }
     const btnCopy = document.getElementById('btnCopyFreeform');
     if (btnCopy && ffInput) {
       btnCopy.addEventListener('click', () => {
