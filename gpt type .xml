@@ -18,14 +18,14 @@
   <meta content='width=device-width, initial-scale=1.0, viewport-fit=cover' name='viewport'/>
   <title><data:blog.pageTitle/></title>
   <link expr:href='data:blog.canonicalUrl' rel='canonical'/>
-  <b:if cond='data:blog.metaDescription'>
+  <b:if cond='!data:view.isHomepage and data:blog.metaDescription'>
     <meta expr:content='data:blog.metaDescription' name='description'/>
     <meta expr:content='data:blog.metaDescription' property='og:description'/>
     <meta expr:content='data:blog.metaDescription' name='twitter:description'/>
   <b:else/>
-    <meta content='GPT-TYPING: Free Typing Speed Test &amp; Touch Typing Tutor in 123+ Languages — Works on Mobile, Tablet, Desktop &amp; External Keyboards' name='description'/>
-    <meta content='GPT-TYPING: Free Typing Speed Test &amp; Touch Typing Tutor in 123+ Languages — Works on Mobile, Tablet, Desktop &amp; External Keyboards' property='og:description'/>
-    <meta content='GPT-TYPING: Free Typing Speed Test &amp; Touch Typing Tutor in 123+ Languages — Works on Mobile, Tablet, Desktop &amp; External Keyboards' name='twitter:description'/>
+    <meta content='Best free typing tool &amp; speed test in 123+ languages with fun typing games. Track WPM, accuracy &amp; consistency on any device.' name='description'/>
+    <meta content='Best free typing tool &amp; speed test in 123+ languages with fun typing games. Track WPM, accuracy &amp; consistency on any device.' property='og:description'/>
+    <meta content='Best free typing tool &amp; speed test in 123+ languages with fun typing games. Track WPM, accuracy &amp; consistency on any device.' name='twitter:description'/>
   </b:if>
   <meta content='GPT-TYPING' property='og:site_name'/>
   <meta expr:content='data:blog.pageTitle' property='og:title'/>
@@ -42,7 +42,7 @@
       "url": "https://www.gpttyping.com/",
       "applicationCategory": "EducationalApplication",
       "operatingSystem": "All",
-      "description": "Free online typing speed test, touch typing tutor with Shift+Key practice, and typing games supporting 123+ languages on mobile, tablet, desktop, and external keyboards.",
+      "description": "Best free typing tool & speed test in 123+ languages with fun typing games. Track WPM, accuracy & consistency on any device.",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -10464,11 +10464,11 @@ body.is-app .main-content {
     },
     {
       id: "post-8",
-      title: "Download GPT-TYPING: 123+ Languages Typing Tutor & Nepali Typeshala for Windows (100% Free & Offline)",
+      title: "Download GPT-TYPING: 123+ Languages Typing Speed Test & Touch Typing Tutor for Windows (100% Free & Offline)",
       published: "2026-09-11",
-      categories: ["Free Download", "GPT-TYPE", "Nepali Typeshala"],
+      categories: ["Free Download", "GPT-TYPING", "Offline Tutor"],
       link: "https://www.gpttyping.com/2026/09/download.html",
-      snippet: "Free standalone desktop installer and portable ZIP for Windows PC. Practice authentic Nepali Typeshala and 123+ global languages offline."
+      snippet: "Free standalone desktop installer and portable ZIP for Windows PC. Practice touch typing and speed tests across 123+ global languages offline."
     }
   ];
 
@@ -11208,7 +11208,7 @@ body.is-app .main-content {
     const path = (window.location.pathname || '').toLowerCase();
     const isHomePage = path === '' || path === '/' || path === '/index.html';
     const isArticleView = !isHomePage && (
-      path.includes('/202') || 
+      /\/20\d\d\//.test(path) || 
       path.includes('/p/') || 
       document.body.classList.contains('is-blogger-post') || 
       document.body.classList.contains('is-blogger-page')
