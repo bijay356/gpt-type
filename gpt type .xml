@@ -1632,6 +1632,7 @@ body.is-app .main-content {
             <button class='pill-btn active' data-range='mid' id='btnRangeMid'>Home</button>
             <button class='pill-btn' data-range='low' id='btnRangeLow'>Low</button>
             <button class='pill-btn' data-range='all' id='btnRangeAll'>All</button>
+            <button class='pill-btn' data-range='shift' id='btnRangeShift' title='Dedicated Shift + Key practice for all 123 languages'>&#8679; Shift</button>
           </div>
         </div>
 
@@ -2420,6 +2421,26 @@ body.is-app .main-content {
     '-': { keyCode: '-', label: '-', fingerId: 'finger-rightPinky', fingerName: 'Right Pinky', hand: 'right' },
     '=': { keyCode: '=', label: '=', fingerId: 'finger-rightPinky', fingerName: 'Right Pinky', hand: 'right' },
     ';': { keyCode: ';', label: ';', fingerId: 'finger-rightPinky', fingerName: 'Right Pinky', hand: 'right' },
+    '`': { keyCode: '`', label: '`', fingerId: 'finger-leftPinky', fingerName: 'Left Pinky', hand: 'left' },
+    '~': { keyCode: '`', label: 'Shift + `', fingerId: 'finger-leftPinky', fingerName: 'Left Pinky', hand: 'left', shift: true },
+    '!': { keyCode: '1', label: 'Shift + 1', fingerId: 'finger-leftPinky', fingerName: 'Left Pinky', hand: 'left', shift: true },
+    '@': { keyCode: '2', label: 'Shift + 2', fingerId: 'finger-leftRing', fingerName: 'Left Ring', hand: 'left', shift: true },
+    '#': { keyCode: '3', label: 'Shift + 3', fingerId: 'finger-leftMiddle', fingerName: 'Left Middle', hand: 'left', shift: true },
+    '$': { keyCode: '4', label: 'Shift + 4', fingerId: 'finger-leftIndex', fingerName: 'Left Index', hand: 'left', shift: true },
+    '%': { keyCode: '5', label: 'Shift + 5', fingerId: 'finger-leftIndex', fingerName: 'Left Index', hand: 'left', shift: true },
+    '^': { keyCode: '6', label: 'Shift + 6', fingerId: 'finger-rightIndex', fingerName: 'Right Index', hand: 'right', shift: true },
+    '&': { keyCode: '7', label: 'Shift + 7', fingerId: 'finger-rightIndex', fingerName: 'Right Index', hand: 'right', shift: true },
+    '*': { keyCode: '8', label: 'Shift + 8', fingerId: 'finger-rightMiddle', fingerName: 'Right Middle', hand: 'right', shift: true },
+    '(': { keyCode: '9', label: 'Shift + 9', fingerId: 'finger-rightRing', fingerName: 'Right Ring', hand: 'right', shift: true },
+    ')': { keyCode: '0', label: 'Shift + 0', fingerId: 'finger-rightPinky', fingerName: 'Right Pinky', hand: 'right', shift: true },
+    '_': { keyCode: '-', label: 'Shift + -', fingerId: 'finger-rightPinky', fingerName: 'Right Pinky', hand: 'right', shift: true },
+    '+': { keyCode: '=', label: 'Shift + =', fingerId: 'finger-rightPinky', fingerName: 'Right Pinky', hand: 'right', shift: true },
+    '{': { keyCode: '[', label: 'Shift + [', fingerId: 'finger-rightPinky', fingerName: 'Right Pinky', hand: 'right', shift: true },
+    '}': { keyCode: ']', label: 'Shift + ]', fingerId: 'finger-rightPinky', fingerName: 'Right Pinky', hand: 'right', shift: true },
+    '|': { keyCode: '\\', label: 'Shift + \\', fingerId: 'finger-rightPinky', fingerName: 'Right Pinky', hand: 'right', shift: true },
+    '<': { keyCode: ',', label: 'Shift + ,', fingerId: 'finger-rightMiddle', fingerName: 'Right Middle', hand: 'right', shift: true },
+    '>': { keyCode: '.', label: 'Shift + .', fingerId: 'finger-rightRing', fingerName: 'Right Ring', hand: 'right', shift: true },
+    '?': { keyCode: '/', label: 'Shift + /', fingerId: 'finger-rightPinky', fingerName: 'Right Pinky', hand: 'right', shift: true },
     ':': { keyCode: ';', label: 'Shift + ;', fingerId: 'finger-rightPinky', fingerName: 'Right Pinky', hand: 'right', shift: true },
     "'": { keyCode: "'", label: "'", fingerId: 'finger-rightPinky', fingerName: 'Right Pinky', hand: 'right' },
     '"': { keyCode: "'", label: 'Shift + \'', fingerId: 'finger-rightPinky', fingerName: 'Right Pinky', hand: 'right', shift: true },
@@ -2532,7 +2553,29 @@ body.is-app .main-content {
   };
 
   const SCRIPT_SHIFT_KEYBOARDS = {
-    "romanized_nepali": {"`": "़", "1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ठ", "w": "औ", "e": "ै", "r": "ृ", "t": "थ", "y": "ञ", "u": "ू", "i": "ी", "o": "ओ", "p": "फ", "[": "ई", "]": "ऐ", "\\": "ः", "a": "आ", "s": "श", "d": "ध", "f": "ऊ", "g": "घ", "h": "अ", "j": "झ", "k": "ख", "l": "ळ", ";": ":", "'": "\"", "z": "ऋ", "x": "ढ", "c": "छ", "v": "ँ", "b": "भ", "n": "ण", "m": "ं", ",": "ङ", ".": "॥", "/": "?"}
+    "romanized_nepali": {"`": "़", "1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ठ", "w": "औ", "e": "ै", "r": "ृ", "t": "थ", "y": "ञ", "u": "ू", "i": "ी", "o": "ओ", "p": "फ", "[": "ई", "]": "ऐ", "\\": "ः", "a": "आ", "s": "श", "d": "ध", "f": "ऊ", "g": "घ", "h": "अ", "j": "झ", "k": "ख", "l": "ळ", ";": ":", "'": "\"", "z": "ऋ", "x": "ढ", "c": "छ", "v": "ँ", "b": "भ", "n": "ण", "m": "ं", ",": "ङ", ".": "॥", "/": "?"},
+    "devanagari": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ौ", "w": "ै", "e": "े", "r": "ृ", "t": "थ", "y": "ञ", "u": "ऊ", "i": "ई", "o": "ो", "p": "फ", "[": "ठ", "]": "ँ", "a": "आ", "s": "श", "d": "ध", "f": "ा", "g": "घ", "h": "ढ", "j": "झ", "k": "ख", "l": "ळ", ";": ":", "'": "\"", "z": "ट", "x": "ड", "c": "छ", "v": "व", "b": "भ", "n": "ण", "m": "ङ", ",": "<", ".": "॥", "/": "?"},
+    "bengali": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ৌ", "w": "ৈ", "e": "ে", "r": "ৃ", "t": "থ", "y": "ঞ", "u": "ঊ", "i": "ঈ", "o": "ো", "p": "ফ", "[": "ঠ", "]": "ঁ", "a": "আ", "s": "শ", "d": "ধ", "f": "া", "g": "ঘ", "h": "ঢ", "j": "ঝ", "k": "খ", "l": "ি", ";": ":", "'": "\"", "z": "ট", "x": "ড", "c": "ছ", "v": "ী", "b": "ভ", "n": "ণ", "m": "ঙ", ",": "<", ".": ">", "/": "?"},
+    "gujarati": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ૌ", "w": "ૈ", "e": "ે", "r": "ૃ", "t": "થ", "y": "ઞ", "u": "ઊ", "i": "ઈ", "o": "ો", "p": "ફ", "[": "ઠ", "]": "ઁ", "a": "આ", "s": "શ", "d": "ધ", "f": "ા", "g": "ઘ", "h": "ઢ", "j": "ઝ", "k": "ખ", "l": "ળ", ";": ":", "'": "\"", "z": "ટ", "x": "ડ", "c": "છ", "v": "ી", "b": "ભ", "n": "ણ", "m": "ઙ", ",": "<", ".": ">", "/": "?"},
+    "punjabi": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ੌ", "w": "ੈ", "e": "ੇ", "r": "ੜ", "t": "ਥ", "y": "ਞ", "u": "ਊ", "i": "ਈ", "o": "ੋ", "p": "ਫ", "[": "ਠ", "]": "ੰ", "a": "ਆ", "s": "ਸ਼", "d": "ਧ", "f": "ਾ", "g": "ਘ", "h": "ਢ", "j": "ਝ", "k": "ਖ", "l": "ਲ਼", ";": ":", "'": "\"", "z": "ਟ", "x": "ਡ", "c": "ਛ", "v": "ੀ", "b": "ਭ", "n": "ਣ", "m": "ੱ", ",": "<", ".": ">", "/": "?"},
+    "tamil": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ௌ", "w": "ை", "e": "ஏ", "r": "ற", "t": "ெ", "y": "ே", "u": "ஊ", "i": "ஈ", "o": "ஓ", "p": "ா", "[": "ி", "]": "ீ", "a": "ஆ", "s": "ஸ", "d": "ட", "f": "ு", "g": "ங", "h": "ூ", "j": "ஜ", "k": "ஷ", "l": "ள", ";": ":", "'": "\"", "z": "ொ", "x": "ோ", "c": "ண", "v": "ன", "b": "ஞ", "n": "ந", "m": "ம", ",": "<", ".": ">", "/": "?"},
+    "telugu": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ౌ", "w": "ై", "e": "ఏ", "r": "ఱ", "t": "థ", "y": "ఞ", "u": "ఊ", "i": "ఈ", "o": "ఓ", "p": "ఫ", "[": "ఠ", "]": "ఁ", "a": "ఆ", "s": "శ", "d": "ధ", "f": "ా", "g": "ఘ", "h": "ఢ", "j": "ఝ", "k": "ఖ", "l": "ళ", ";": ":", "'": "\"", "z": "ట", "x": "డ", "c": "ఛ", "v": "ీ", "b": "భ", "n": "ణ", "m": "ఙ", ",": "<", ".": ">", "/": "?"},
+    "kannada": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ೌ", "w": "ೈ", "e": "ಏ", "r": "ಱ", "t": "ಥ", "y": "ಞ", "u": "ಊ", "i": "ಈ", "o": "ಓ", "p": "ಫ", "[": "ಠ", "]": "ಁ", "a": "ಆ", "s": "ಶ", "d": "ಧ", "f": "ಾ", "g": "ಘ", "h": "ಢ", "j": "ಝ", "k": "ಖ", "l": "ಳ", ";": ":", "'": "\"", "z": "ಟ", "x": "ಡ", "c": "ಛ", "v": "ೀ", "b": "ಭ", "n": "ಣ", "m": "ಙ", ",": "<", ".": ">", "/": "?"},
+    "malayalam": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ൌ", "w": "ൈ", "e": "എ", "r": "റ", "t": "ഥ", "y": "ഞ", "u": "ഊ", "i": "ഈ", "o": "ഓ", "p": "ഫ", "[": "ഠ", "]": "ം", "a": "ആ", "s": "ശ", "d": "ധ", "f": "ാ", "g": "ഘ", "h": "ഢ", "j": "ഝ", "k": "ഖ", "l": "ള", ";": ":", "'": "\"", "z": "ട", "x": "ഡ", "c": "ഛ", "v": "ഴ", "b": "ഭ", "n": "ണ", "m": "ങ", ",": "<", ".": ">", "/": "?"},
+    "odia": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ୌ", "w": "ୈ", "e": "େ", "r": "ୃ", "t": "ଥ", "y": "ଞ", "u": "ଊ", "i": "ଈ", "o": "ୋ", "p": "ଫ", "[": "ଠ", "]": "ଁ", "a": "ଆ", "s": "ଶ", "d": "ଧ", "f": "ା", "g": "ଘ", "h": "ଢ", "j": "ଝ", "k": "ଖ", "l": "ଳ", ";": ":", "'": "\"", "z": "ଟ", "x": "ଡ", "c": "ଛ", "v": "ୀ", "b": "ଭ", "n": "ଣ", "m": "ଙ", ",": "<", ".": ">", "/": "?"},
+    "sinhala": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ෞ", "w": "ෛ", "e": "ෙ", "r": "ෘ", "t": "ථ", "y": "ඤ", "u": "ඌ", "i": "ඊ", "o": "ෝ", "p": "ඵ", "[": "ඨ", "]": "ඇ", "a": "ආ", "s": "ශ", "d": "ධ", "f": "ා", "g": "ඝ", "h": "ඪ", "j": "ඣ", "k": "ඛ", "l": "ළ", ";": ":", "'": "\"", "z": "ට", "x": "ඩ", "c": "ඡ", "v": "ී", "b": "භ", "n": "ණ", "m": "ඞ", ",": "<", ".": ">", "/": "?"},
+    "cyrillic": {"1": "!", "2": "\"", "3": "№", "4": ";", "5": "%", "6": ":", "7": "?", "8": "*", "9": "(", "0": ")", "q": "Й", "w": "Ц", "e": "У", "r": "К", "t": "Е", "y": "Н", "u": "Г", "i": "Ш", "o": "Щ", "p": "З", "[": "Х", "]": "Ъ", "a": "Ф", "s": "Ы", "d": "В", "f": "А", "g": "П", "h": "Р", "j": "О", "k": "Л", "l": "Д", ";": "Ж", "'": "Э", "z": "Я", "x": "Ч", "c": "С", "v": "М", "b": "И", "n": "Т", "m": "Ь", ",": "Б", ".": "Ю", "/": ","},
+    "arabic": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "َ", "w": "ً", "e": "ُ", "r": "ٌ", "t": "لإ", "y": "إ", "u": "‘", "i": "÷", "o": "×", "p": "؛", "[": "<", "]": ">", "a": "ِ", "s": "ٍ", "d": "]", "f": "[", "g": "لأ", "h": "أ", "j": "ـ", "k": "،", "l": "/", ";": ":", "'": "\"", "z": "~", "x": "ْ", "c": "}", "v": "{", "b": "لآ", "n": "آ", "m": "’", ",": ",", ".": ".", "/": "؟"},
+    "greek": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": ":", "w": "΅", "e": "Ε", "r": "Ρ", "t": "Τ", "y": "Υ", "u": "Θ", "i": "Ι", "o": "Ο", "p": "Π", "[": "{", "]": "}", "a": "Α", "s": "Σ", "d": "Δ", "f": "Φ", "g": "Γ", "h": "Η", "j": "Ξ", "k": "Κ", "l": "Λ", ";": "¨", "'": "\"", "z": "Ζ", "x": "Χ", "c": "Ψ", "v": "Ω", "b": "Β", "n": "Ν", "m": "Μ", ",": "<", ".": ">", "/": "?"},
+    "hebrew": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "Q", "w": "W", "e": "E", "r": "R", "t": "T", "y": "Y", "u": "U", "i": "I", "o": "O", "p": "P", "[": "{", "]": "}", "a": "A", "s": "S", "d": "D", "f": "F", "g": "G", "h": "H", "j": "J", "k": "K", "l": "L", ";": ":", "'": "\"", "z": "Z", "x": "X", "c": "C", "v": "V", "b": "B", "n": "N", "m": "M", ",": "<", ".": ">", "/": "?"},
+    "thai": {"1": "+", "2": "๑", "3": "๒", "4": "๓", "5": "๔", "6": "ู", "7": "฿", "8": "๕", "9": "๖", "0": "๗", "q": "๐", "w": "\"", "e": "ฎ", "r": "ฑ", "t": "ธ", "y": "ํ", "u": "๊", "i": "ณ", "o": "ฯ", "p": "ญ", "[": "ฐ", "]": ",", "a": "ฤ", "s": "ฆ", "d": "ฏ", "f": "โ", "g": "ฌ", "h": "็", "j": "๋", "k": "ษ", "l": "ศ", ";": "ซ", "'": ".", "z": "(", "x": ")", "c": "ฉ", "v": "ฮ", "b": "ฺ", "n": "์", "m": "?", ",": "ฒ", ".": "ฬ", "/": "ฦ"},
+    "lao": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ົ", "w": "໐", "e": "໊", "r": "ຼ", "t": "໋", "y": "ັ", "u": "ີ", "i": "ຣ", "o": "ໜ", "p": "ຍ", "[": "ບ", "]": "ລ", "a": "ັ", "s": "ໝ", "d": "ຄ", "f": "ດ", "g": "ແ", "h": "່", "j": "າ", "k": "ສ", "l": "ວ", ";": ":", "'": "\"", "z": "ຜ", "x": "ປ", "c": "ແ", "v": "ອ", "b": "ິ", "n": "ື", "m": "ທ", ",": "ຯ", ".": "ໆ", "/": "?"},
+    "georgian": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ჭ", "w": "ჭ", "e": "ღ", "r": "ღ", "t": "თ", "y": "ყ", "u": "უ", "i": "ი", "o": "ო", "p": "პ", "[": "{", "]": "}", "a": "ა", "s": "შ", "d": "დ", "f": "ფ", "g": "გ", "h": "ჰ", "j": "ჟ", "k": "კ", "l": "ლ", ";": ":", "'": "\"", "z": "ძ", "x": "ხ", "c": "ჩ", "v": "ვ", "b": "ბ", "n": "ნ", "m": "მ", ",": "<", ".": ">", "/": "?"},
+    "armenian": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "Ք", "w": "Ո", "e": "Ե", "r": "Ռ", "t": "Տ", "y": "Ը", "u": "Ւ", "i": "Ի", "o": "Օ", "p": "Պ", "[": "Չ", "]": "Ջ", "a": "Ա", "s": "Ս", "d": "Դ", "f": "Ֆ", "g": "Գ", "h": "Հ", "j": "Յ", "k": "Կ", "l": "Լ", ";": "Թ", "'": "Փ", "z": "Զ", "x": "Խ", "c": "Ց", "v": "Վ", "b": "Բ", "n": "Ն", "m": "Մ", ",": "<", ".": ">", "/": "?"},
+    "tibetan": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ྐ", "w": "ྑ", "e": "ྒ", "r": "ྔ", "t": "ྕ", "y": "ྖ", "u": "ྗ", "i": "ྙ", "o": "ྟ", "p": "ྠ", "[": "ྡ", "]": "ྣ", "a": "ཱ", "s": "ི", "d": "ུ", "f": "ེ", "g": "ོ", "h": "ཾ", "j": "ཿ", "k": "ྭ", "l": "ཞ", ";": "།", "'": "༎", "z": "ྱ", "x": "ྲ", "c": "ླ", "v": "ྴ", "b": "ྶ", "n": "ྷ", "m": "ྸ", ",": "༄", ".": "༅", "/": "?"},
+    "burmese": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ဈ", "w": "ဝ", "e": "ဣ", "r": "၎", "t": "ဤ", "y": "၌", "u": "ဥ", "i": "၍", "o": "သ", "p": "စ", "[": "ဟ", "]": "ဩ", "a": "ဗ", "s": "ှ", "d": "ီ", "f": "်", "g": "ွ", "h": "ံ", "j": "ဲ", "k": "ဒ", "l": "ဓ", ";": "ဂ", "'": "ဃ", "z": "ဇ", "x": "ဌ", "c": "ဃ", "v": "ဠ", "b": "ယ", "n": "ဉ", "m": "ဏ", ",": "ဧ", ".": "၏", "/": "?"},
+    "khmer": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ឈ", "w": "ឺ", "e": "ឿ", "r": "ឬ", "t": "ទ", "y": "ួ", "u": "ូ", "i": "ី", "o": "ៅ", "p": "ភ", "[": "ឿ", "]": "ឧ", "a": "ាំ", "s": "ៃ", "d": "ឌ", "f": "ធ", "g": "អ", "h": "ះ", "j": "ញ", "k": "គ", "l": "ឡ", ";": "ើ", "'": "៉", "z": "ឍ", "x": "ឃ", "c": "ជ", "v": "វ", "b": "ព", "n": "ណ", "m": "ំ", ",": "《", ".": "》", "/": "?"},
+    "amharic": {"1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")", "q": "ሁ", "w": "ሉ", "e": "ሑ", "r": "ሙ", "t": "ሡ", "y": "ሩ", "u": "ሱ", "i": "ሹ", "o": "ቁ", "p": "ቡ", "[": "ቱ", "]": "ቹ", "a": "ኡ", "s": "ኩ", "d": "ኹ", "f": "ዉ", "g": "ዑ", "h": "ዙ", "j": "ዡ", "k": "ዩ", "l": "ዱ", ";": "ጁ", "'": "ጉ", "z": "ጡ", "x": "ጩ", "c": "ጰ", "v": "ጹ", "b": "ፁ", "n": "ፉ", "m": "ፑ", ",": "።", ".": "፥", "/": "?"}
   };
 
   const SCRIPT_CHAR_MAPS = {};
@@ -2557,7 +2600,7 @@ body.is-app .main-content {
         keyCode: key,
         label: ch + ' (Shift + ' + key.toUpperCase() + ')',
         fingerId: f[0],
-        fingerName: f[1] + ' + ' + oppPinky + ' (Shift)',
+        fingerName: f[1],
         hand: f[2],
         shift: true,
         fallbackKey: (ch === 'फ') ? 'f' : (ch === 'ङ') ? 'g' : (ch === 'ळ') ? 'l' : (ch === 'ः') ? ':' : (ch === 'ऋ' || ch === 'ृ') ? 'r' : (ch === '्') ? '/' : null
@@ -2574,7 +2617,7 @@ body.is-app .main-content {
           keyCode: baseKey,
           label: ch + (isUpper ? ' (Shift + ' + baseKey.toUpperCase() + ')' : ' (' + baseKey.toUpperCase() + ')'),
           fingerId: f[0],
-          fingerName: isUpper ? f[1] + ' + ' + oppPinky + ' (Shift)' : f[1],
+          fingerName: f[1],
           hand: f[2],
           shift: isUpper,
           fallbackKey: (ch === 'फ') ? 'f' : (ch === 'ङ') ? 'g' : (ch === 'ळ') ? 'l' : (ch === 'ः') ? ':' : (ch === 'ऋ' || ch === 'ृ') ? 'r' : (ch === '्') ? '/' : null
@@ -3793,6 +3836,16 @@ body.is-app .main-content {
     )) || /[\u0900-\u097F]/.test(targetChar);
 
     if (isDevanagari) {
+      const devInfo = SCRIPT_CHAR_MAPS.devanagari && SCRIPT_CHAR_MAPS.devanagari[targetChar];
+      if (devInfo && devInfo.keyCode) {
+        const dk = devInfo.keyCode.toLowerCase();
+        if (devInfo.shift) {
+          const dShift = SHIFT_KEY_MAP[dk] || dk.toUpperCase();
+          if (pressedKey === dShift) return true;
+        } else {
+          if (pressedKey === dk) return true;
+        }
+      }
       const k = pressedKey;
       // 6a. Consonants
       if (targetChar === 'क' && (k === 'k' || k === 'K')) return true;
@@ -3871,25 +3924,29 @@ body.is-app .main-content {
       if (devDigits[targetChar] && devDigits[targetChar] === k) return true;
     }
 
-    // 7. Fallback to getCharInfo
+    // 7. Universal getCharInfo + Shift + Key matcher (covers all 123 languages & shifted symbols)
     const charInfo = getCharInfo(targetChar, activeLang);
     if (!charInfo) return false;
 
+    const baseKey = (charInfo.keyCode && typeof charInfo.keyCode === 'string') ? charInfo.keyCode : '';
     const isShiftRequired = !!charInfo.shift || '!@#$%^&*()_+{}|:"<>?~'.includes(targetChar);
-    const targetUpper = (charInfo.keyCode && typeof charInfo.keyCode === 'string') ? charInfo.keyCode.toUpperCase() : '';
-    const targetLower = (charInfo.keyCode && typeof charInfo.keyCode === 'string') ? charInfo.keyCode.toLowerCase() : '';
+    const targetUpper = baseKey.toUpperCase();
+    const targetLower = baseKey.toLowerCase();
+    const expectedShiftedKey = (typeof SHIFT_KEY_MAP !== 'undefined' && SHIFT_KEY_MAP[targetLower]) ? SHIFT_KEY_MAP[targetLower] : targetUpper;
 
     if (isShiftRequired) {
-      if (targetUpper && targetUpper !== targetLower) {
-        if (pressedKey === targetUpper) return true;
+      if (expectedShiftedKey && pressedKey === expectedShiftedKey) return true;
+      if (targetUpper && targetUpper !== targetLower && pressedKey === targetUpper) return true;
+      if (charInfo.fallbackKey) {
+        const fbShifted = (typeof SHIFT_KEY_MAP !== 'undefined' && SHIFT_KEY_MAP[charInfo.fallbackKey.toLowerCase()]) || charInfo.fallbackKey.toUpperCase();
+        if (pressedKey === fbShifted || pressedKey.toUpperCase() === charInfo.fallbackKey.toUpperCase()) return true;
       }
-      if (charInfo.fallbackKey && pressedKey.toUpperCase() === charInfo.fallbackKey.toUpperCase()) return true;
       return false;
     } else {
       if (targetLower && targetUpper !== targetLower) {
         if (pressedKey === targetLower) return true;
-      } else {
-        if (charInfo.keyCode && pressedKey === charInfo.keyCode) return true;
+      } else if (baseKey && pressedKey === baseKey) {
+        return true;
       }
       if (charInfo.fallbackKey && pressedKey.toLowerCase() === charInfo.fallbackKey.toLowerCase()) return true;
       return false;
@@ -5216,6 +5273,9 @@ body.is-app .main-content {
       homeRow: ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';', "'"],
       lowRow: ['z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '/']
     };
+    if (range === 'shiftKeys' || range === 'shift') {
+      return rowKeys.homeRow.concat(rowKeys.topRow, rowKeys.lowRow, rowKeys.numRow);
+    }
     return rowKeys[range] || (range === 'all' ? rowKeys.allKeys : rowKeys.homeRow);
   }
 
@@ -5323,33 +5383,58 @@ body.is-app .main-content {
     const wordLength = word => Array.from(word).length;
     const hasUsefulVocabulary = words.length >= 3;
     const pool = [];
-    for (let level = 0; level < lessonCount; level++) {
-      // Cumulative motor-skill progression: review grows throughout all 1,000 levels,
-      // then row-safe vocabulary is introduced and lengthened as the learner advances.
-      const reviewLength = 6 + Math.floor(level / 13);
-      const transitionStride = 1 + Math.floor(level * Math.max(0, alphabet.length - 2) / (lessonCount - 1));
-      const review = keyDrill(level, reviewLength, transitionStride);
-      let body = review;
+    const isShiftMode = (range === 'shiftKeys' || range === 'shift');
 
-      if (hasUsefulVocabulary && level >= 150) {
-        const targetWordCount = 1 + Math.floor((level - 150) / 18);
-        const maxWordLength = Math.min(18, 2 + Math.floor(level / 50));
-        let candidates = words.filter(word => wordLength(word) <= maxWordLength);
-        if (candidates.length === 0) candidates = [words[0]];
-        body += ' ' + wordPhrase(level, targetWordCount, candidates);
+    function pureShiftDrill(level, count) {
+      if (shiftTokens.length === 0) return '';
+      const seq = [];
+      const start = (level * 5) % shiftTokens.length;
+      const stride = 1 + (level % Math.max(1, Math.min(4, shiftTokens.length - 1)));
+      for (let i = 0; i < count; i++) {
+        seq.push(shiftTokens[(start + i * stride) % shiftTokens.length]);
       }
+      return seq.join(' ');
+    }
 
-      if (level >= 300 && shiftPairs.length > 0) {
-        const pairCount = 2 + Math.floor((level - 300) / 35);
-        body += ' ' + shiftDrill(level, pairCount);
+    for (let level = 0; level < lessonCount; level++) {
+      let body = '';
+      if (isShiftMode && shiftPairs.length > 0) {
+        // Dedicated Shift + Key practice mode from Lesson 1 for all 123 languages!
+        const pairCount = (diff === 'hard') ? (6 + Math.min(8, Math.floor(level / 15))) : (diff === 'medium' ? (5 + Math.min(6, Math.floor(level / 20))) : (4 + Math.min(5, Math.floor(level / 25))));
+        const pureCount = (diff === 'hard') ? 8 : (diff === 'medium' ? 5 : 4);
+        body = shiftDrill(level + 300, pairCount) + ' ' + pureShiftDrill(level, pureCount);
+        if (uppercaseWords.length > 0 && (diff !== 'easy' || level >= 3)) {
+          body += ' ' + wordPhrase(level, (diff === 'hard' ? 3 : 2), uppercaseWords);
+        }
+      } else {
+        // Cumulative motor-skill progression with immediate Shift+Key in Med/Hard & early in Easy
+        const reviewLength = 6 + Math.floor(level / 13);
+        const transitionStride = 1 + Math.floor(level * Math.max(0, alphabet.length - 2) / (lessonCount - 1));
+        const review = keyDrill(level, reviewLength, transitionStride);
+        body = review;
 
-        if (uppercaseWords.length > 0 && level >= 450) {
-          const uppercaseCount = 1 + Math.floor((level - 450) / 45);
-          body += ' ' + wordPhrase(level, uppercaseCount, uppercaseWords);
+        if (hasUsefulVocabulary && (level >= 15 || diff !== 'easy')) {
+          const targetWordCount = 1 + Math.floor(level / 25);
+          const maxWordLength = Math.min(18, 3 + Math.floor(level / 30));
+          let candidates = words.filter(word => wordLength(word) <= maxWordLength);
+          if (candidates.length === 0) candidates = [words[0]];
+          body += ' ' + wordPhrase(level, Math.min(5, targetWordCount), candidates);
+        }
+
+        const shiftStartLevel = (diff === 'hard') ? 0 : (diff === 'medium' ? 0 : 15);
+        if (level >= shiftStartLevel && shiftPairs.length > 0) {
+          const basePairs = (diff === 'hard') ? 5 : (diff === 'medium' ? 3 : 2);
+          const pairCount = basePairs + Math.min(6, Math.floor(Math.max(0, level - shiftStartLevel) / 30));
+          body += ' ' + shiftDrill(level + 300, pairCount);
+
+          if (uppercaseWords.length > 0 && (diff === 'hard' || level >= 40)) {
+            const uppercaseCount = 1 + Math.min(4, Math.floor(level / 45));
+            body += ' ' + wordPhrase(level, uppercaseCount, uppercaseWords);
+          }
         }
       }
 
-      let lesson = (body ? body + ' ' : '') + encodeLevel(level);
+      let lesson = isShiftMode ? body.trim() : ((body ? body + ' ' : '') + encodeLevel(level));
 
       if (mode === 'multi') {
         const lineCount = (diff === 'easy') ? 2 : 3;
@@ -5392,7 +5477,8 @@ body.is-app .main-content {
                        cl.range === 'top' ? 'topRow' : 
                        (cl.range === 'mid' || cl.range === 'home') ? 'midRow' : 
                        cl.range === 'low' ? 'lowRow' : 
-                       cl.range === 'all' ? 'allKeys' : (cl.range || 'midRow'));
+                       cl.range === 'all' ? 'allKeys' : 
+                       cl.range === 'shift' ? 'shiftKeys' : (cl.range || 'midRow'));
 
     const activeLang = cl.activeLang || LANGUAGES_DATA.find(l => l.id === cl.layout) || DEFAULT_LANGUAGE;
     lessonPool = generateClassicLessonsForLang(activeLang, normRange, cl.diff, cl.mode);
@@ -5859,11 +5945,16 @@ body.is-app .main-content {
     } else {
       if (isShift) {
         simKey = SHIFT_KEY_MAP[k] || k.toUpperCase();
+        const activeLang = cl.activeLang || DEFAULT_LANGUAGE;
+        const activeScript = LANG_SCRIPT_MAP[activeLang.id] || (cl.layout === 'traditional' ? 'preeti' : 'latin');
+        const scriptShiftKb = (typeof SCRIPT_SHIFT_KEYBOARDS !== 'undefined' && SCRIPT_SHIFT_KEYBOARDS[activeScript]) || null;
         if (cl.layout === 'traditional') {
           simNative = PREETI_SHIFT_MAP[k] || (nativeChar ? nativeChar : simKey);
+        } else if (scriptShiftKb && scriptShiftKb[k]) {
+          simNative = scriptShiftKb[k];
         } else if (nativeChar) {
           const up = nativeChar.toUpperCase();
-          simNative = (up !== nativeChar) ? up : nativeChar;
+          simNative = (up !== nativeChar) ? up : simKey;
         }
       } else {
         simKey = k;
