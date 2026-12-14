@@ -28,17 +28,29 @@ class ContentGenerator:
             raw_response = self._call_ai(prompt)
             parsed = self._parse_json_response(raw_response)
 
-            # Enforce strict AdSense Valuable Inventory word-count floor (>= 950 prose words)
+            # Enforce strict AdSense Valuable Inventory word-count floor (>= 1000 prose words)
             word_count = self._count_prose_words(parsed.get("html_content", ""))
             logger.info(f"Initial generated prose word count: {word_count} words")
-            if word_count < 950 and not self.dry_run:
-                logger.warning(f"Article too short ({word_count} words < 950 minimum for AdSense). Retrying once for deeper depth...")
-                expanded_prompt = prompt + "\n\nCRITICAL: Your previous draft was too short. Expand every section with deep technical detail, a 7-day training plan, a Mistake-to-Fix diagnosis table, and 4 detailed FAQs so the final article exceeds 1,500 words."
-                raw_response = self._call_ai(expanded_prompt)
-                parsed = self._parse_json_response(raw_response)
-                word_count = self._count_prose_words(parsed.get("html_content", ""))
-                logger.info(f"Expanded prose word count: {word_count} words")
-                if word_count < 700:
+            if word_count < 1000 and not self.dry_run:
+                logger.warning(f"Article below target depth ({word_count} words < 1000). Retrying once for deeper depth...")
+                expanded_prompt = (
+                    prompt
+                    + f"\n\nCRITICAL EXPANSION REQUIREMENT: Your previous draft was only {word_count} prose words. "
+                    "Write a comprehensive 1,500-1,900 word guide with deeper biomechanical explanations, richer data rows in both tables, "
+                    "a fuller 7-day drill plan, and 5 detailed FAQs. Do NOT add inline style attributes—put all tokens into rich prose."
+                )
+                try:
+                    raw_retry = self._call_ai(expanded_prompt)
+                    parsed_retry = self._parse_json_response(raw_retry)
+                    retry_wc = self._count_prose_words(parsed_retry.get("html_content", ""))
+                    logger.info(f"Expanded prose word count: {retry_wc} words")
+                    if retry_wc > word_count:
+                        parsed = parsed_retry
+                        word_count = retry_wc
+                except Exception as retry_err:
+                    logger.warning(f"Depth-expansion retry failed ({retry_err}); evaluating initial draft ({word_count} words).")
+
+                if word_count < 800:
                     raise RuntimeError(f"Generated article failed AdSense minimum depth check ({word_count} words). Aborting publication to protect site quality.")
 
         # Enforce 100% unique title & eliminate repetitive "Mastering" formulas
@@ -369,172 +381,56 @@ class ContentGenerator:
         cluster_name = topic["cluster_name"]
         test_mode = topic["target_test_mode"]
 
-        recent_titles = self._get_published_titles()[-35:]
-        recent_titles_str = "\n".join([f"  - {t}" for t in recent_titles]) if recent_titles else "  - None yet"
+        recent_titles = self._get_published_titles()[-20:]
+        recent_titles_str = "\n".join([f"- {t}" for t in recent_titles]) if recent_titles else "- None yet"
 
-        related_posts = self._get_related_posts(topic, count=5)
-        related_links_str = "\n".join([f'  - <a href="{p["url"]}" style="color: #38bdf8; text-decoration: underline;">{p["title"]}</a>' for p in related_posts]) if related_posts else "  - None yet"
+        related_posts = self._get_related_posts(topic, count=4)
+        related_links_str = "\n".join([f'- <a href="{p["url"]}">{p["title"]}</a>' for p in related_posts]) if related_posts else "- None yet"
 
-        return f"""
-You are the Senior Touch-Typing Researcher and Global Content Lead for GPT-TYPE ({BLOG_URL}), the world's premier, next-generation global typing platform and educational web suite for developers, students, professionals, and competitive typists.
+        return f"""You are the Lead Touch-Typing Coach and Technical Editor for GPT-TYPING ({BLOG_URL}), a free global typing speed test, classic tutor, car race game, Ramayan archery game, and free-form typing suite supporting 123+ languages across desktop, mobile, and external keyboards with zero signup.
 
-═══════════════════════════════════════════════════════════════════════════════
-OFFICIAL BRAND IDENTITY, MISSION & CORE PILLARS OF GPT-TYPE ({BLOG_URL}):
-═══════════════════════════════════════════════════════════════════════════════
-MISSION: Make high-speed touch typing, code syntax mastery, and keyboard ergonomics accessible, measurable, and enjoyable for global users (US, UK, Canada, Europe, and worldwide) with zero mandatory signup or privacy compromises.
+MISSION: Write an authoritative, 100% original, Google AdSense & Search Essentials compliant long-form guide (1,500 to 1,900 prose words) targeting global learners (US, UK, Canada, Europe, worldwide).
 
-THE 5 SIGNATURE PILLARS OF GPT-TYPE:
-1. ⚡ Typing Speed Test: Real-time benchmarking tracking Net WPM, Raw WPM, accuracy, errors, characters typed, and personal bests across custom timed modes (15s, 30s, 60s, 300s, custom).
-2. 📚 Classic Typing Tutor: Systematic step-by-step curriculum (home-row anchors, finger-placement exercises, individual keys, words, sentences) with dynamic visual keyboard and interactive finger guidance.
-3. 🏎️ Multilingual Typing Car Racing Game: Real-time dynamic racing competition across 122+ languages where typing speed and accuracy directly control car acceleration.
-4. 🏹 Ramayan Typing Archery Game: Progressive speed-up arcade challenge where words accelerate faster over time—typing quickly and accurately sharpens high-pressure reflex speed.
-5. ✏️ Free Form Typing: Frictionless open writing environment with live word and character counters for transcription, copy typing, and keyboard testing.
-
-SIGNATURE PLATFORM CAPABILITIES:
-- 🌍 Global Multilingual Engine: Native support for 122+ world languages and programming code syntax modes.
-- 🎨 7 Pro Color Themes: Instant zero-lag theme switcher (Dark Slate, Retro Cyberpunk, Nord Frost, Neon Violet, Emerald Code, Sunset Amber, Paper White) to prevent visual fatigue.
-- 🔊 7 Procedural Mechanical Switch Sounds (0ms Latency): Real-time Web Audio API sound synthesizer: Mechanical Thock (Holy Panda/Gateron Ink), Crisp Click (Cherry MX Blue), Vintage Typewriter, 8-Bit Arcade Blip, Soft Pop, and Mute Toggle.
-- 🔒 Privacy-First Design: 100% client-side in-browser processing, zero keylogging, no signup required, with preferences and scores saved safely in local storage.
-- 📈 Monkeytype-Style Telemetry: Second-by-second cubic bezier WPM/accuracy graph with error scatter markers and Rhythm Consistency Score (%).
-
-Your primary mission is to create an **AUTHORITATIVE, PUBLICATION-GRADE, 100% GOOGLE ADSENSE & SEARCH ESSENTIALS COMPLIANT** long-form guide. It must deliver genuine original expertise that beats top-ranking competitors.
-
-TARGET DETAILS:
+TARGET:
 - Primary Keyword: "{primary_kw}"
-- Topical Cluster: {cluster_name}
+- Cluster: {cluster_name}
 - Secondary Keywords: {secondaries}
-- Target Test Mode: {test_mode}
-- Interactive Platform Link: {deep_link}
-- CTA Text: {cta_text}
+- Test Mode: {test_mode} | Platform Link: {deep_link} | CTA: {cta_text}
 
-CONTEXTUAL INTERNAL LINKS (MANDATORY FOR SEO SITE ARCHITECTURE):
-Naturally weave at least 2 to 3 of these related GPT-TYPE articles directly into your body paragraphs using clean descriptive anchor text:
+INTERNAL LINKS (weave 2-3 naturally inside body paragraphs with descriptive anchor text):
 {related_links_str}
 
-STRICT GOOGLE ADSENSE & MONETIZATION POLICIES TO FOLLOW:
-1. VALUABLE INVENTORY (DEEP ORIGINALITY — 1,500 TO 2,000 WORDS):
-   - Word count MUST be between **1,500 and 2,000 words** of rich, specific, non-repetitive prose.
-   - Include ALL of the following high-value editorial sections tailored specifically to "{primary_kw}":
-     a) **Core Biomechanics & Real-World Context** (concrete numbers, finger reach coordinates, keystroke latency milliseconds, and ergonomic joint angles).
-     b) **Data Benchmark Table** (structured comparison table with specific WPM/accuracy/metric tiers relevant to this exact topic).
-     c) **Common Mistakes & Diagnostic Fix Table** (3 columns: Mistake | Why It Caps Speed | Concrete Correction).
-     d) **Structured 7-Day Deliberate Practice Plan** (exact day-by-day 15-minute drill schedule tailored to "{primary_kw}").
-     e) **Interactive Practice Drill Card** with a custom 60-80 word passage tailored to the topic.
-     f) **4 to 5 Deep, Specific FAQs** + valid Schema.org `FAQPage` JSON-LD.
-2. E-E-A-T (EXPERIENCE, EXPERTISE, AUTHORITATIVENESS, TRUST):
-   - Write in an authoritative, specific, first-hand educator voice ("When coaching learners who hit a wall at 65 WPM...", "Notice what happens to your right pinky on the semicolon key...").
-   - STRICTLY BAN cliché filler phrases: NEVER write "In today's fast-paced digital world", "In the ever-evolving landscape", "Delve into", "Unlock the power of", "Game-changer", or "In conclusion".
-3. UNIQUE & DIVERSE EDITORIAL TITLE (CRITICAL ANTI-DUPLICATION RULE):
-   - ABSOLUTELY NEVER START THE TITLE WITH THE WORD "Mastering"! We have strictly banned "Mastering" because it creates repetitive, low-quality titles.
-   - The title MUST be 100% UNIQUE and distinctly different in phrasing, hook, and keywords from all these previously published articles:
+EDITORIAL & ADSENSE QUALITY RULES:
+1. MANDATORY WORD COUNT (MINIMUM 1,450 PROSE WORDS — STRICTLY ENFORCED BY WORD-BUDGET PER SECTION):
+   Do NOT write a short summary article! Hit EVERY section's word budget in rich, specific prose tailored to "{primary_kw}":
+   a) Quick Summary box (~90 words): <div class="gpt-summary"><strong>Quick Summary:</strong> 3 direct, actionable sentences.</div>
+   b) Section 1 — Core Biomechanics & Keystroke Science (~300 words, 3 full paragraphs): finger reach coordinates, keystroke latency in milliseconds, tendon/wrist ergonomics, and real coaching observations.
+   c) Section 2 — WPM & Accuracy Benchmark Tiers (~260 words): 2 analytical paragraphs + a 6-row <table> (<thead> & <tbody>) comparing Novice through Elite tiers for "{primary_kw}".
+   d) Section 3 — Common Mistakes & Diagnostic Fixes (~280 words): 2 explanatory paragraphs + a 6-row <table> with columns: Mistake | Why It Caps Speed | Concrete Fix.
+   e) Section 4 — Structured 7-Day Deliberate Practice Plan (~420 words): write Day 1 through Day 7 as dedicated subsections/items with 55-70 words of exact 15-minute drill instructions for EACH day.
+   f) Section 5 — Interactive Speed Drill Card (~110 words):
+      <div class="gpt-drill"><h3>Interactive Speed Drill: {primary_kw.title()}</h3><p>Practice this passage live on <strong>GPT-TYPING</strong>:</p><div class="gpt-drill-text">[Write a custom 75-95 word practice passage tailored to the topic]</div><a class="gpt-cta" href="{deep_link}">{cta_text}</a></div>
+   g) Section 6 — Frequently Asked Questions (~320 words): under <h2 id="faq">Frequently Asked Questions</h2>, write 5 specific <h3> questions each answered with a detailed 60-75 word <p> paragraph, followed by a valid Schema.org FAQPage <script type="application/ld+json">.
+2. CLEAN SEMANTIC HTML ONLY: Do NOT add inline style="..." attributes to <p>, <h2>, <h3>, <ul>, <li>, <table>, <th>, <td> tags—our stylesheet styles all semantic HTML automatically. Put your full token budget into deep, valuable prose!
+3. HUMAN VOICE (E-E-A-T): Write like an experienced human typing coach. NEVER use cliché filler ("In today's fast-paced digital world", "Delve into", "Unlock the power of", "Game-changer", "In conclusion") and NEVER mention "AI", "Agent", "Autonomous", "Bot", or "Automated".
+4. UNIQUE TITLE: NEVER start with "Mastering". 50-65 chars, no colons (:), question marks (?), quotes, brackets, or emojis. Must be clearly distinct from these recent titles:
 {recent_titles_str}
-   - Use diverse editorial headline structures:
-     * "How To [Action] Without [Common Mistake]"
-     * "The Complete Guide To [Topic] In 2026"
-     * "[Number] Proven Drills To Improve [Specific Skill]"
-     * "[Topic A] Vs [Topic B]: The Definitive Typing Benchmark"
-     * "Why Your [Metric] Is Stuck And How To Fix It"
-     * "[Topic]: Biomechanics, Posture, And Daily Practice Routine"
-   - Clean permalink title: Clean, punchy (50-65 chars), with NO colons (:), NO question marks (?), NO quotes, NO brackets, and NO emojis.
-4. SEARCH DESCRIPTION: Provide a crisp, high-CTR 145-155 character Search Description for search engine snippet display.
-5. STANDARDIZED BLOGGER LABELS: Provide 3 to 4 clean, capitalized, high-CPC labels (e.g., "Typing Tutorials", "WPM Benchmarks", "GPT-TYPE", "Exam Preparation").
-6. 100% AUTHENTIC HUMAN VOICE (STRICTLY NO BOT / ROBOT / AUTOMATION TALK):
-   - ABSOLUTELY NEVER mention words like "AI", "Agent", "24/7 Agent", "Autonomous", "Auto-publisher", "Bot", "Robot", "Automated system", or similar phrases anywhere in the article, titles, captions, or social media posts!
-   - Write EVERYTHING as if it is written by a real, passionate human educator, typing coach, or the human software creator behind GPT-TYPE sharing genuine lessons and tools with their community.
-   - For LinkedIn: Write thoughtfully as an authentic human developer/creator sharing genuine productivity insights (e.g. "We just published a breakdown on how to build keyboard muscle memory...", "Here are 3 subtle habits that helped our learners break the 80 WPM barrier...").
-   - For Telegram: Write an engaging, friendly community update with key takeaways and the practice link.
 
-OUTPUT FORMAT:
-Respond ONLY with a valid JSON object (no extra commentary, valid JSON):
+OUTPUT FORMAT: Respond ONLY with one valid JSON object:
 {{
-  "title": "Clean Title Without Colons Or Emojis (e.g. How To Type 100 WPM Consistently And Accurately)",
-  "meta_description": "Search description between 145 and 155 characters that summarizes the post and drives clicks.",
-  "labels": ["Typing Tutorials", "Speed Drills", "GPT-TYPE", "{cluster_name}"],
-  "html_content": "Full HTML body strictly adhering to formatting specifications below",
+  "title": "Clean Unique Title Without Colons Or Emojis",
+  "meta_description": "145-155 character high-CTR search description.",
+  "labels": ["Typing Tutorials", "WPM Benchmarks", "GPT-TYPING", "{cluster_name}"],
+  "html_content": "Full semantic HTML article body (1,500-1,900 words)",
   "social_posts": {{
-    "twitter": "Clean tweet with hook, bullet takeaways, relevant hashtags, and link placeholder {{LINK}}",
-    "facebook": "Engaging community post with key insight and link placeholder {{LINK}}",
-    "instagram": "Engaging visual caption with typing tip, call to action, and 10 relevant hashtags (link in bio / {{LINK}})",
-    "linkedin": "Professional educational post with actionable career/coding typing advice and link placeholder {{LINK}}",
-    "reddit": {{
-      "title": "Community-friendly discussion title for Reddit (e.g. Tips to overcome typing speed plateau)",
-      "body": "Helpful markdown post for Reddit sharing advice and linking to the practice test: {{LINK}}"
-    }},
-    "telegram": "Formatted announcement with bold title, key points, and link placeholder {{LINK}}"
+    "twitter": "Hook + bullet takeaways + hashtags + {{{{LINK}}}}",
+    "facebook": "Engaging community post with typing tip + {{{{LINK}}}}",
+    "instagram": "Visual caption with typing tip + 8 hashtags + {{{{LINK}}}}",
+    "linkedin": "Authentic human educator post with career/typing insight + {{{{LINK}}}}",
+    "reddit": {{"title": "Helpful discussion title", "body": "Concise markdown advice + {{{{LINK}}}}"}},
+    "telegram": "<b>Bold Title</b>\\n\\nKey takeaways + link {{{{LINK}}}}"
   }}
-}}
-
-
-HTML BODY FORMATTING SPECIFICATIONS:
-1. Executive Summary Box (Top of article):
-   Start immediately with a search-description callout box for Google Featured Snippets (Dark Theme):
-   <div style="background: #1e293b; border-left: 5px solid #0ea5e9; border: 1px solid #334155; padding: 18px 22px; border-radius: 8px; margin-bottom: 25px; color: #f8fafc; font-size: 1.05rem; line-height: 1.7;">
-     <strong style="color: #38bdf8;">Quick Summary:</strong> [Direct, actionable 2-3 sentence answer explaining the core takeaway of {primary_kw}]
-   </div>
-
-2. Interactive Table of Contents (TOC Box):
-   Include an elegant Table of Contents box right under the Quick Summary:
-   <div style="background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 18px 22px; margin: 25px 0; color: #f8fafc;">
-     <strong style="color: #38bdf8; font-size: 1.15rem; display: block; margin-bottom: 10px;">📑 Table of Contents</strong>
-     <ul style="margin: 0; padding-left: 20px; color: #94a3b8; line-height: 1.8; font-size: 0.95rem;">
-       [List 4-5 key sections with clean anchor links: <li><a href="#section-id" style="color: #38bdf8; text-decoration: underline;">Section Title</a></li>]
-     </ul>
-   </div>
-
-3. Strict Dark-Theme Typography & Subheadings:
-   - CRITICAL TEXT CONTRAST RULE (NEVER USE DARK TEXT):
-     The blog uses a sleek dark theme (#0b0f19 / #0f172a). All text MUST have high contrast:
-     * Headings (<h2 id="section-id">, <h3>): MUST use style="color: #38bdf8; margin-top: 35px; font-weight: 700;" or style="color: #ffffff;". NEVER use #0f172a, #1e293b, #334155, or dark colors!
-     * Paragraphs (<p>): MUST use style="line-height: 1.8; color: #e2e8f0; font-size: 1.05rem; margin-bottom: 20px;". NEVER use #334155, #475569, #64748b, or dark grey!
-     * Lists (<ul>, <ol>, <li>): MUST use style="line-height: 1.8; color: #e2e8f0; font-size: 1.05rem;".
-     * Bold text (<strong>): MUST use style="color: #ffffff;" or style="color: #38bdf8;".
-   - STRICT TABLE STYLING (CRITICAL: NEVER USE WHITE-ON-WHITE TEXT):
-     Every <table> MUST have explicit dark high-contrast styling matching the GPT-TYPE theme:
-     <table style="width: 100%; border-collapse: collapse; margin: 25px 0; background: #0f172a; color: #f8fafc; border-radius: 8px; overflow: hidden; border: 1px solid #334155; font-size: 0.95rem;">
-       <thead>
-         <tr style="background: #0ea5e9; color: #ffffff;">
-           <th style="padding: 12px; text-align: left; border: 1px solid #334155; color: #ffffff; font-weight: 700;">Column 1</th>
-           <th style="padding: 12px; text-align: left; border: 1px solid #334155; color: #ffffff; font-weight: 700;">Column 2</th>
-         </tr>
-       </thead>
-       <tbody>
-         <tr style="background: #1e293b;">
-           <td style="padding: 12px; border: 1px solid #334155; color: #f8fafc; font-weight: 600;">Row text</td>
-           <td style="padding: 12px; border: 1px solid #334155; color: #38bdf8;">Data value</td>
-         </tr>
-         <tr style="background: #0f172a;">
-           <td style="padding: 12px; border: 1px solid #334155; color: #f8fafc; font-weight: 600;">Row text</td>
-           <td style="padding: 12px; border: 1px solid #334155; color: #4ade80;">Data value</td>
-         </tr>
-       </tbody>
-     </table>
-
-4. Embedded Interactive Practice Drill Card:
-   <div style="background: #1e293b; color: #f8fafc; border-radius: 12px; padding: 24px; margin: 35px 0; border: 1px solid #334155; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
-     <h3 style="color: #38bdf8; margin-top: 0; font-size: 1.3rem;">Interactive Speed Drill for {primary_kw.title()}</h3>
-     <p style="color: #cbd5e1; font-size: 0.95rem;">Practice typing the target passage below directly into <strong>GPT-TYPE</strong> to test your real-time muscle memory:</p>
-     <div style="background: #0f172a; padding: 16px; border-radius: 8px; font-family: monospace; font-size: 1.05rem; color: #a5f3fc; line-height: 1.6; margin: 15px 0; border-left: 4px solid #38bdf8;">
-       [Provide a 60-80 word engaging practice text snippet relevant to the article topic]
-     </div>
-     <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px;">
-       <span style="background: #334155; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; color: #f8fafc;">Target Speed: 70+ WPM</span>
-       <span style="background: #334155; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; color: #f8fafc;">Target Accuracy: 98%+</span>
-       <span style="background: #334155; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; color: #f8fafc;">Test Mode: {test_mode}</span>
-     </div>
-     <a href="{deep_link}" style="display: inline-block; background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #ffffff; text-decoration: none; font-weight: 700; padding: 14px 28px; border-radius: 8px; font-size: 1.05rem; box-shadow: 0 4px 10px rgba(14, 165, 233, 0.4);">{cta_text}</a>
-   </div>
-
-5. In-Body FAQ Section & Schema.org JSON-LD:
-   - Provide 3 to 4 detailed FAQs under <h2 id="faq" style="color: #38bdf8;">Frequently Asked Questions</h2>.
-   - At the bottom, include a valid Schema.org "FAQPage" <script type="application/ld+json">.
-
-6. Editorial Transparency & Community Feedback (E-E-A-T):
-   End with a professional note linking to the official contact form (Dark Theme):
-   <div style="margin-top: 40px; padding: 20px; background: #1e293b; border-radius: 8px; border: 1px solid #334155; font-size: 0.95rem; color: #94a3b8; line-height: 1.6;">
-      <strong style="color: #38bdf8;">About the GPT-TYPE Research Team:</strong> Published by the educators and developers behind GPT-TYPE. We build accessible, privacy-friendly typing speed tests, classic typing tutors, dynamic car racing games, and multilingual drills across 122+ languages with zero registration required. Have feedback or want to request a new language? Reach us via our <a href="https://docs.google.com/forms/d/e/1FAIpQLSfm_Aj4LAzlewK3C-cJ6e8SPoUofwsonO-qRpwXP0nR0y_luw/viewform?usp=header" style="color: #38bdf8; text-decoration: underline;" target="_blank" rel="noopener">Official Feedback Form</a>.
-   </div>
-
-"""
+}}"""
 
 
     def _call_ai(self, prompt):
@@ -559,6 +455,29 @@ HTML BODY FORMATTING SPECIFICATIONS:
 
         raise RuntimeError("All configured AI providers failed. " + " | ".join(errors))
 
+    @staticmethod
+    def _parse_reset_seconds(val):
+        """Parses Retry-After or Groq x-ratelimit-reset-tokens strings like '40.027s' or '1m5s'."""
+        if not val:
+            return 0.0
+        s = str(val).strip().lower()
+        try:
+            return float(s)
+        except ValueError:
+            pass
+        total = 0.0
+        for num, unit in re.findall(r"(\d+(?:\.\d+)?)(ms|s|m|h)", s):
+            n = float(num)
+            if unit == "ms":
+                total += n / 1000.0
+            elif unit == "s":
+                total += n
+            elif unit == "m":
+                total += n * 60.0
+            elif unit == "h":
+                total += n * 3600.0
+        return total
+
     def _call_groq(self, prompt):
         if not GROQ_API_KEY:
             raise ValueError("GROQ_API_KEY environment variable is required.")
@@ -579,13 +498,12 @@ HTML BODY FORMATTING SPECIFICATIONS:
         try:
             r_list = requests.get("https://api.groq.com/openai/v1/models", headers=headers, timeout=15)
             if r_list.status_code == 200:
-                skip_terms = ("whisper", "guard", "safeguard", "orpheus", "tts", "audio", "playai", "embed")
+                skip_terms = ("whisper", "guard", "safeguard", "orpheus", "tts", "audio", "playai", "embed", "allam")
                 discovered = []
                 for m in r_list.json().get("data", []):
                     m_id = m.get("id", "")
                     if m_id and not any(st in m_id.lower() for st in skip_terms):
                         discovered.append(m_id)
-                # Keep preferred models that are active first, then append any newly discovered models
                 active_preferred = [m for m in models_to_try if m in discovered]
                 extras = [m for m in discovered if m not in active_preferred]
                 if active_preferred or extras:
@@ -595,6 +513,8 @@ HTML BODY FORMATTING SPECIFICATIONS:
 
         last_error = ""
         for attempt in range(2):
+            min_retry_wait = 0.0
+            saw_429 = False
             for model in models_to_try:
                 payload = {
                     "model": model,
@@ -610,9 +530,13 @@ HTML BODY FORMATTING SPECIFICATIONS:
                     ],
                     "temperature": 0.7,
                     "top_p": 0.95,
-                    "max_tokens": 8192,
+                    "max_tokens": 5500,
                     "response_format": {"type": "json_object"}
                 }
+                # Keep reasoning concise on GPT-OSS models so tokens go into full prose depth
+                if "gpt-oss" in model.lower():
+                    payload["reasoning_effort"] = "low"
+
                 try:
                     response = requests.post(
                         "https://api.groq.com/openai/v1/chat/completions",
@@ -630,6 +554,16 @@ HTML BODY FORMATTING SPECIFICATIONS:
                         logger.warning(last_error)
                     elif response.status_code == 401:
                         raise RuntimeError("Groq API key is invalid or revoked (HTTP 401).")
+                    elif response.status_code == 429:
+                        saw_429 = True
+                        wait_s = self._parse_reset_seconds(
+                            response.headers.get("retry-after")
+                            or response.headers.get("x-ratelimit-reset-tokens")
+                        )
+                        if wait_s > 0:
+                            min_retry_wait = wait_s if min_retry_wait == 0 else min(min_retry_wait, wait_s)
+                        last_error = f"Groq {model} rate-limited (HTTP 429, reset ~{wait_s:.1f}s): {response.text[:250]}"
+                        logger.warning(last_error)
                     else:
                         last_error = f"Groq {model} returned {response.status_code}: {response.text[:300]}"
                         logger.warning(last_error)
@@ -640,8 +574,9 @@ HTML BODY FORMATTING SPECIFICATIONS:
                     logger.warning(f"Error calling Groq {model}: {e}")
 
             if attempt == 0:
-                logger.info("Retrying Groq model cascade after 5s cooldown...")
-                time.sleep(5)
+                cooldown = min(max(min_retry_wait + 3.0, 15.0), 65.0) if saw_429 else 6.0
+                logger.info(f"Retrying Groq model cascade after {cooldown:.0f}s cooldown...")
+                time.sleep(cooldown)
 
         raise RuntimeError(f"All Groq models failed. Last error: {last_error}")
 
@@ -735,7 +670,11 @@ HTML BODY FORMATTING SPECIFICATIONS:
 
         # 1. Direct JSON parse with strict=False (allows unescaped control characters)
         try:
-            return json.loads(cleaned, strict=False)
+            obj = json.loads(cleaned, strict=False)
+            if isinstance(obj, dict):
+                return obj
+            if isinstance(obj, list) and obj and isinstance(obj[0], dict):
+                return obj[0]
         except json.JSONDecodeError:
             pass
 
@@ -743,7 +682,9 @@ HTML BODY FORMATTING SPECIFICATIONS:
         match = re.search(r"\{[\s\S]*\}", cleaned)
         if match:
             try:
-                return json.loads(match.group(0), strict=False)
+                obj = json.loads(match.group(0), strict=False)
+                if isinstance(obj, dict):
+                    return obj
             except json.JSONDecodeError:
                 pass
 
@@ -875,7 +816,7 @@ HTML BODY FORMATTING SPECIFICATIONS:
     <g transform="translate(60, 65)">
       <circle cx="20" cy="20" r="14" fill="{accent_color}" opacity="0.25" filter="url(#glowEffect)" />
       <circle cx="20" cy="20" r="10" fill="{accent_color}" />
-      <text x="45" y="27" fill="#ffffff" font-size="24" font-weight="900" letter-spacing="1.5">GPT-TYPE</text>
+      <text x="45" y="27" fill="#ffffff" font-size="24" font-weight="900" letter-spacing="1.5">GPT-TYPING</text>
       <rect x="200" y="4" width="280" height="34" rx="17" fill="#1e293b" stroke="{accent_color}" stroke-width="1.2" />
       <text x="340" y="26" fill="{accent_color}" font-size="13" font-weight="700" text-anchor="middle" letter-spacing="1">{accent_label}</text>
     </g>
@@ -902,7 +843,7 @@ HTML BODY FORMATTING SPECIFICATIONS:
     </g>
   </svg>
   <figcaption style="padding: 10px 16px; background: #0f172a; color: #94a3b8; font-size: 0.85rem; text-align: center; border-top: 1px solid #334155;">
-    Official GPT-TYPE Master Guide: <strong style="color: #38bdf8;">{clean_title}</strong>
+    Official GPT-TYPING Master Guide: <strong style="color: #38bdf8;">{clean_title}</strong>
   </figcaption>
 </figure>"""
         return svg
@@ -926,14 +867,25 @@ HTML BODY FORMATTING SPECIFICATIONS:
             hero_banner = self._generate_featured_visual_banner(clean_title, topic)
             html = hero_banner + "\n" + html
 
-        # 0.5. Inject Modern CSS Keyframe Animations & 3D Keycaps
+        # 0.5. Inject Modern CSS Keyframe Animations, Semantic Dark-Theme Typography & Drill Cards
         if "gpttype-animations" not in html:
             anim_css = '''<style class="gpttype-animations">
 @keyframes gptBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 @keyframes gptGlow { 0%, 100% { box-shadow: 0 4px 15px rgba(14, 165, 233, 0.4); } 50% { box-shadow: 0 6px 25px rgba(99, 102, 241, 0.7); } }
 .gpt-cursor { display: inline-block; width: 2.5px; height: 1.15em; background: #38bdf8; margin-left: 2px; vertical-align: text-bottom; animation: gptBlink 0.9s infinite; }
-.gpt-btn-animated { animation: gptGlow 2.5s infinite ease-in-out !important; }
+.gpt-btn-animated, .gpt-cta { display: inline-block; background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #ffffff !important; text-decoration: none !important; font-weight: 700; padding: 13px 26px; border-radius: 8px; font-size: 1.02rem; margin-top: 12px; animation: gptGlow 2.5s infinite ease-in-out !important; }
 .gpt-kbd { background: #1e293b; border: 1px solid #475569; border-bottom: 3px solid #0ea5e9; border-radius: 6px; padding: 3px 8px; font-family: monospace; font-size: 0.95rem; color: #38bdf8; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+.gpttype-article-container h2 { color: #38bdf8; margin-top: 34px; margin-bottom: 14px; font-weight: 700; line-height: 1.35; }
+.gpttype-article-container h3 { color: #f8fafc; margin-top: 24px; margin-bottom: 10px; font-weight: 700; }
+.gpttype-article-container p, .gpttype-article-container li { color: #e2e8f0; line-height: 1.8; font-size: 1.05rem; }
+.gpttype-article-container p { margin-bottom: 18px; }
+.gpttype-article-container ul, .gpttype-article-container ol { padding-left: 22px; margin-bottom: 20px; }
+.gpttype-article-container strong { color: #ffffff; }
+.gpttype-article-container a { color: #38bdf8; text-decoration: underline; }
+.gpttype-article-container .gpt-summary { background: #1e293b; border: 1px solid #334155; border-left: 5px solid #0ea5e9; padding: 18px 22px; border-radius: 8px; margin-bottom: 25px; color: #f8fafc; font-size: 1.05rem; line-height: 1.7; }
+.gpttype-article-container .gpt-drill { background: #1e293b; color: #f8fafc; border-radius: 12px; padding: 24px; margin: 32px 0; border: 1px solid #334155; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+.gpttype-article-container .gpt-drill h3 { color: #38bdf8; margin-top: 0; font-size: 1.25rem; }
+.gpttype-article-container .gpt-drill-text { background: #0f172a; padding: 16px; border-radius: 8px; font-family: monospace; font-size: 1.02rem; color: #a5f3fc; line-height: 1.65; margin: 14px 0; border-left: 4px solid #38bdf8; }
 </style>'''
             html = anim_css + "\n" + html
 
@@ -1071,19 +1023,27 @@ HTML BODY FORMATTING SPECIFICATIONS:
                     for p in related_posts
                 )
                 related_box = f'''<div class="gpttype-related-guides" style="margin: 35px 0; padding: 22px 24px; background: #1e293b; border-radius: 10px; border: 1px solid #334155; border-left: 5px solid #38bdf8;">
-  <h3 style="color: #38bdf8; margin-top: 0; margin-bottom: 12px; font-size: 1.2rem;">📚 Recommended Typing Guides on GPT-TYPE</h3>
+  <h3 style="color: #38bdf8; margin-top: 0; margin-bottom: 12px; font-size: 1.2rem;">📚 Recommended Typing Guides on GPT-TYPING</h3>
   <ul style="margin: 0; padding-left: 20px; color: #e2e8f0; line-height: 1.8; font-size: 1rem;">
 {links_html}
   </ul>
 </div>'''
-                if 'About the GPT-TYPE Research Team' in html:
-                    idx_about = html.rfind('<div', 0, html.find('About the GPT-TYPE Research Team'))
+                if 'About the GPT-TYPE' in html or 'About the GPT-TYPING' in html:
+                    marker = 'About the GPT-TYPING' if 'About the GPT-TYPING' in html else 'About the GPT-TYPE'
+                    idx_about = html.rfind('<div', 0, html.find(marker))
                     if idx_about != -1:
                         html = html[:idx_about] + related_box + "\n" + html[idx_about:]
                     else:
                         html = html + "\n" + related_box
                 else:
                     html = html + "\n" + related_box
+
+        # 3.6. Guarantee E-E-A-T Editorial Transparency Box at bottom
+        if 'About the GPT-TYPE' not in html and 'About the GPT-TYPING' not in html:
+            about_box = '''<div style="margin-top: 36px; padding: 20px; background: #1e293b; border-radius: 8px; border: 1px solid #334155; font-size: 0.95rem; color: #94a3b8; line-height: 1.65;">
+  <strong style="color: #38bdf8;">About the GPT-TYPING Research Team:</strong> Published by the educators and developers behind <a href="https://www.gpttyping.com/" style="color: #38bdf8; text-decoration: underline;">GPT-TYPING</a>. We build accessible, privacy-friendly typing speed tests, classic typing tutors, car racing and archery games, and multilingual drills across 123+ languages on desktop, mobile, and external keyboards with zero signup required. Have feedback or want to request a new language? Reach us via our <a href="https://docs.google.com/forms/d/e/1FAIpQLSfm_Aj4LAzlewK3C-cJ6e8SPoUofwsonO-qRpwXP0nR0y_luw/viewform?usp=header" style="color: #38bdf8; text-decoration: underline;" target="_blank" rel="noopener">Official Feedback Form</a>.
+</div>'''
+            html = html + "\n" + about_box
 
         # Wrap in high-contrast styling container if not already present
         if 'gpttype-article-container' not in html:

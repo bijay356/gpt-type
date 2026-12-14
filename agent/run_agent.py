@@ -59,7 +59,7 @@ def run(dry_run=False, cluster_id=None, draft=False):
 
     # Step 1: Select Topic & Keyword
     logger.info("\n--- [1/5] Selecting Target SEO Keyword & Cluster ---")
-    engine = KeywordEngine()
+    engine = KeywordEngine(dry_run=dry_run)
     topic = engine.select_next_topic(force_cluster_id=cluster_id)
     logger.info(f"Target Keyword: '{topic['primary_keyword']}'")
     logger.info(f"Topic Cluster: {topic['cluster_name']} ({topic['cluster_id']})")

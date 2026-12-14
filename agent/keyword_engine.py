@@ -9,7 +9,8 @@ from agent.config import KEYWORD_DB_PATH, POST_HISTORY_PATH, BLOG_URL, GROQ_API_
 logger = logging.getLogger("GPTTypeAgent.Keywords")
 
 class KeywordEngine:
-    def __init__(self):
+    def __init__(self, dry_run=False):
+        self.dry_run = dry_run
         self.db = self._load_json(KEYWORD_DB_PATH, {"clusters": []})
         self.history = self._load_json(POST_HISTORY_PATH, {
             "total_posts_published": 0,
@@ -27,6 +28,8 @@ class KeywordEngine:
         return default
 
     def _save_history(self):
+        if self.dry_run:
+            return
         try:
             with open(POST_HISTORY_PATH, "w", encoding="utf-8") as f:
                 json.dump(self.history, f, indent=2, ensure_ascii=False)
@@ -34,6 +37,8 @@ class KeywordEngine:
             logger.error(f"Failed to save history: {e}")
 
     def _save_db(self):
+        if self.dry_run:
+            return
         try:
             with open(KEYWORD_DB_PATH, "w", encoding="utf-8") as f:
                 json.dump(self.db, f, indent=2, ensure_ascii=False)
@@ -245,23 +250,23 @@ Respond ONLY with a valid JSON object containing a "keywords" array:
         if not chosen_keyword:
             raise RuntimeError("No unused unique keywords available and dynamic AI keyword generation failed. Aborting to prevent duplicates.")
 
-        # 5. Formulate deep-link for GPT-TYPE
+        # 5. Formulate deep-link for GPT-TYPING
         test_mode = cluster.get("target_test_mode", "60s")
         if test_mode == "code":
             deep_link = f"{BLOG_URL}#code"
-            cta_text = "🚀 Test Your Code Typing Speed on GPT-TYPE"
+            cta_text = "🚀 Test Your Code Typing Speed on GPT-TYPING"
         elif test_mode == "multilingual":
             deep_link = f"{BLOG_URL}#languages"
-            cta_text = "🌍 Practice Multilingual Typing in 122+ Languages on GPT-TYPE"
+            cta_text = "🌍 Practice Multilingual Typing in 123+ Languages on GPT-TYPING"
         elif test_mode == "300s":
             deep_link = f"{BLOG_URL}#exam-5min"
-            cta_text = "⏱️ Take the Official 5-Minute Typing Speed Test on GPT-TYPE"
+            cta_text = "⏱️ Take the Official 5-Minute Typing Speed Test on GPT-TYPING"
         elif test_mode == "120s":
             deep_link = f"{BLOG_URL}#endurance"
-            cta_text = "⚡ Start 2-Minute Endurance Typing Test on GPT-TYPE"
+            cta_text = "⚡ Start 2-Minute Endurance Typing Test on GPT-TYPING"
         else:
             deep_link = f"{BLOG_URL}"
-            cta_text = "🔥 Start Live 60-Second Speed Test on GPT-TYPE"
+            cta_text = "🔥 Start Live Typing Speed Test on GPT-TYPING"
 
         topic_payload = {
             "cluster_id": cluster.get("id"),

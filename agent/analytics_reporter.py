@@ -58,11 +58,14 @@ class AnalyticsReporter:
             logger.error(f"Failed to persist post_history.json: {e}")
 
     def _send_admin_digest(self, record):
+        if self.dry_run:
+            logger.info("[DRY-RUN] Skipping Telegram admin digest.")
+            return
         if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
             return
 
         digest = (
-            f"📰 <b>New Guide Published on GPT-TYPE</b>\n\n"
+            f"📰 <b>New Guide Published on GPT-TYPING</b>\n\n"
             f"<b>Title:</b> <i>{record['title']}</i>\n"
             f"<b>Topic:</b> {record['primary_keyword'].title()}\n"
             f"<b>Category:</b> {record['cluster_name']}\n\n"
