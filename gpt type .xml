@@ -8308,65 +8308,92 @@ body.is-app .main-content {
     const ms = getCarCourseMilestones(boundaryKm);
 
     const pal = getCanvasThemePalette();
-    // Active Environment Sectors: alternates City <-> Desert smoothly as you drive, plus Ocean Bridge & Tunnel!
-    const isBridge = (carDistanceKm >= ms.bridgeStartKm && carDistanceKm <= ms.bridgeEndKm);
-    const isTunnel = (carDistanceKm >= ms.tunnelStartKm && carDistanceKm <= ms.tunnelEndKm);
-    const biomeSlot = Math.floor((carDistanceKm / 0.18) + (roadScroll / 1600)) % 2;
-    const isDesert = !isBridge && !isTunnel && (biomeSlot === 1);
-    const isCity = !isBridge && !isTunnel && (biomeSlot === 0);
+    // Smooth 3-Stage World Progression across the ENTIRE race level (zero rapid flashing!):
+    // Stage 1 (0% - 33.3%): City Expressway
+    // Stage 2 (33.3% - 66.6%): Desert Highway
+    // Stage 3 (66.6% - 100%): Ocean Bridge Finale
+    // (In Endless mode: 1.0 km per calm stage -> 3.0 km full cycle)
+    const stageProgress = (boundaryKm > 0)
+      ? Math.min(0.9999, Math.max(0, carDistanceKm / boundaryKm))
+      : ((carDistanceKm % 3.0) / 3.0);
 
-    // 1. Theme-Aware & Biome-Aware Terrain Ground
-    if (isBridge) {
-      const waterGrad = ctx.createLinearGradient(0, 0, 0, h);
-      waterGrad.addColorStop(0, pal.waterTop);
-      waterGrad.addColorStop(1, pal.waterBot);
-      ctx.fillStyle = waterGrad;
-      ctx.fillRect(0, 0, w, h);
+    function lerpHex(hexA, hexB, f) {
+      f = Math.max(0, Math.min(1, f));
+      const a = parseInt(String(hexA).replace('#', ''), 16);
+      const b = parseInt(String(hexB).replace('#', ''), 16);
+      if (isNaN(a) || isNaN(b)) return hexA;
+      const r = Math.round(((a >> 16) & 255) + ((((b >> 16) & 255) - ((a >> 16) & 255)) * f));
+      const g = Math.round(((a >> 8) & 255) + ((((b >> 8) & 255) - ((a >> 8) & 255)) * f));
+      const bl = Math.round((a & 255) + (((b & 255) - (a & 255)) * f));
+      return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
+    }
 
+    const transSpan = 0.055; // Smooth gentle cross-fade across ~5.5% of race
+    const desertMix = (stageProgress <= 0.333) ? 0 : (stageProgress < 0.333 + transSpan ? (stageProgress - 0.333) / transSpan : 1);
+    const oceanMix  = (stageProgress <= 0.666) ? 0 : (stageProgress < 0.666 + transSpan ? (stageProgress - 0.666) / transSpan : 1);
+
+    const isCity = (stageProgress < 0.333 + transSpan);
+    const isDesert = (stageProgress >= 0.333 && stageProgress < 0.666 + transSpan);
+    const isBridge = (stageProgress >= 0.666);
+    const isTunnel = false; // Kept strictly to 3 calm, distraction-free stages per level
+
+    const cityAlpha = Math.max(0, Math.min(1, 1 - desertMix));
+    const desertAlpha = Math.max(0, Math.min(1, desertMix * (1 - oceanMix)));
+    const bridgeAlpha = Math.max(0, Math.min(1, oceanMix));
+
+    // Smoothly interpolated Terrain & Sky colors across Stage 1 -> Stage 2 -> Stage 3
+    let curGroundTop = lerpHex(pal.cityGroundTop, pal.desertTop, desertMix);
+    let curGroundBot = lerpHex(pal.cityGroundBot, pal.desertBot, desertMix);
+    let curSkyTop = lerpHex(pal.skyTop, pal.desertSkyTop, desertMix);
+    let curSkyBot = lerpHex(pal.skyBot, pal.desertSkyBot, desertMix);
+
+    if (oceanMix > 0) {
+      curGroundTop = lerpHex(curGroundTop, pal.waterTop, oceanMix);
+      curGroundBot = lerpHex(curGroundBot, pal.waterBot, oceanMix);
+      curSkyTop = lerpHex(curSkyTop, pal.skyTop, oceanMix);
+      curSkyBot = lerpHex(curSkyBot, pal.skyBot, oceanMix);
+    }
+
+    // 1. Smoothly Blended Terrain Ground
+    const groundGrad = ctx.createLinearGradient(0, 0, 0, h);
+    groundGrad.addColorStop(0, curGroundTop);
+    groundGrad.addColorStop(1, curGroundBot);
+    ctx.fillStyle = groundGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle desert dunes fade in smoothly during Stage 2
+    if (desertAlpha > 0.02) {
+      ctx.save();
+      ctx.fillStyle = pal.desertDune;
+      ctx.globalAlpha = 0.32 * desertAlpha;
+      for (let d = 0; d < 6; d++) {
+        const dx = (d * 210 - (roadScroll * 0.04) % 210);
+        ctx.beginPath();
+        ctx.arc(dx, 95, 110, Math.PI, 0);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Gentle shimmering ocean waves fade in smoothly during Stage 3
+    if (bridgeAlpha > 0.02) {
+      ctx.save();
       ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.globalAlpha = bridgeAlpha;
       for (let r = 0; r < 25; r++) {
         const ry = (r * 21 + (roadScroll * 0.4)) % h;
         const rwX = (r * 97) % w;
         ctx.fillRect(rwX, ry, 60, 2);
       }
-    } else if (isTunnel) {
-      ctx.fillStyle = pal.tunnelBg;
-      ctx.fillRect(0, 0, w, h);
-    } else if (isDesert) {
-      // Golden Desert Route (sand dunes, warm desert tones!)
-      const desertGrad = ctx.createLinearGradient(0, 0, 0, h);
-      desertGrad.addColorStop(0, pal.desertSkyBot);
-      desertGrad.addColorStop(0.25, pal.desertTop);
-      desertGrad.addColorStop(1, pal.desertBot);
-      ctx.fillStyle = desertGrad;
-      ctx.fillRect(0, 0, w, h);
-
-      // Soft rolling desert dune silhouettes along horizon
-      ctx.fillStyle = pal.desertDune;
-      ctx.globalAlpha = 0.35;
-      for (let d = 0; d < 6; d++) {
-        const dx = (d * 210 - (roadScroll * 0.05) % 210);
-        ctx.beginPath();
-        ctx.arc(dx, 95, 110, Math.PI, 0);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1.0;
-    } else {
-      // City Highway Terrain (adapts to selected Color Theme!)
-      const groundGrad = ctx.createLinearGradient(0, 0, 0, h);
-      groundGrad.addColorStop(0, pal.cityGroundTop);
-      groundGrad.addColorStop(1, pal.cityGroundBot);
-      ctx.fillStyle = groundGrad;
-      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
     }
 
-    if (!isTunnel) {
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 26);
-      skyGrad.addColorStop(0, isDesert ? pal.desertSkyTop : pal.skyTop);
-      skyGrad.addColorStop(1, isDesert ? pal.desertSkyBot : pal.skyBot);
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, w, horizonY + 26);
-    }
+    // Smoothly Blended Sky
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 26);
+    skyGrad.addColorStop(0, curSkyTop);
+    skyGrad.addColorStop(1, curSkyBot);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, horizonY + 26);
 
     // Road Projection Helpers
     function getT(baseProgress) {
@@ -8649,12 +8676,14 @@ body.is-app .main-content {
       }
     }
 
-    // 3B. DYNAMIC ROADSIDE SCENERY (City Skyscrapers OR Desert Cacti & Rocks) + Biome Badge
-    if (isCity || isDesert) {
-      const propCount = 12;
-      const propTrack = 1600;
+    // 3B. SMOOTH 3-STAGE ROADSIDE SCENERY (Stage 1 City -> Stage 2 Desert -> Stage 3 Ocean Bridge)
+    const propCount = 10;
+    const propTrack = 1800;
+    if (cityAlpha > 0.03) {
+      ctx.save();
+      ctx.globalAlpha = cityAlpha;
       for (let p = 0; p < propCount; p++) {
-        const rawD = (p * (propTrack / propCount) - (roadScroll * 1.6)) % propTrack;
+        const rawD = (p * (propTrack / propCount) - (roadScroll * 1.45)) % propTrack;
         const dist = rawD < 0 ? rawD + propTrack : rawD;
         const prog = 1.0 - (dist / propTrack);
         if (prog > 0.06 && prog < 0.96) {
@@ -8662,61 +8691,73 @@ body.is-app .main-content {
           const py = getY(pt);
           const pcx = getCX(pt);
           const prw = getRW(pt);
-
-          if (isCity) {
-            // Left & Right City Buildings with Lit Windows
-            const bW = (32 + (p % 3) * 14) * prog;
-            const bH = (65 + ((p * 29) % 75)) * prog;
-            const leftX = pcx - prw - (36 * prog) - bW;
-            const rightX = pcx + prw + (36 * prog);
-            ctx.fillStyle = pal.cityBldg;
-            ctx.fillRect(leftX, py - bH, bW, bH);
-            ctx.fillRect(rightX, py - bH * 0.9, bW, bH * 0.9);
-            if (prog > 0.22) {
-              ctx.fillStyle = pal.cityWin;
-              const winS = Math.max(2, 4 * prog);
-              for (let wy = 10 * prog; wy < bH - 10 * prog; wy += 12 * prog) {
-                for (let wx = 6 * prog; wx < bW - 8 * prog; wx += 10 * prog) {
-                  ctx.fillRect(leftX + wx, py - bH + wy, winS, winS);
-                  ctx.fillRect(rightX + wx, py - bH * 0.9 + wy, winS, winS);
-                }
+          const bW = (32 + (p % 3) * 14) * prog;
+          const bH = (65 + ((p * 29) % 75)) * prog;
+          const leftX = pcx - prw - (36 * prog) - bW;
+          const rightX = pcx + prw + (36 * prog);
+          ctx.fillStyle = pal.cityBldg;
+          ctx.fillRect(leftX, py - bH, bW, bH);
+          ctx.fillRect(rightX, py - bH * 0.9, bW, bH * 0.9);
+          if (prog > 0.22) {
+            ctx.fillStyle = pal.cityWin;
+            const winS = Math.max(2, 4 * prog);
+            for (let wy = 10 * prog; wy < bH - 10 * prog; wy += 12 * prog) {
+              for (let wx = 6 * prog; wx < bW - 8 * prog; wx += 10 * prog) {
+                ctx.fillRect(leftX + wx, py - bH + wy, winS, winS);
+                ctx.fillRect(rightX + wx, py - bH * 0.9 + wy, winS, winS);
               }
-            }
-          } else if (isDesert) {
-            // Left & Right Desert Cacti & Red-Rock Mesas
-            const cH = 44 * prog;
-            const cW = Math.max(3, 8 * prog);
-            const lx = pcx - prw - (48 + (p % 3) * 24) * prog;
-            const rx = pcx + prw + (44 + ((p + 1) % 3) * 24) * prog;
-            ctx.fillStyle = pal.cactus;
-            // Left Saguaro Cactus
-            ctx.fillRect(lx, py - cH, cW, cH);
-            ctx.fillRect(lx - cW * 1.4, py - cH * 0.65, cW * 1.4, cW * 0.8);
-            ctx.fillRect(lx - cW * 1.4, py - cH * 0.88, cW * 0.8, cH * 0.28);
-            ctx.fillRect(lx + cW, py - cH * 0.5, cW * 1.3, cW * 0.8);
-            ctx.fillRect(lx + cW * 1.6, py - cH * 0.72, cW * 0.8, cH * 0.28);
-            // Right Desert Mesa / Rock or Cactus
-            if (p % 2 === 0) {
-              ctx.fillStyle = pal.desertBot;
-              ctx.beginPath();
-              ctx.moveTo(rx, py);
-              ctx.lineTo(rx + 18 * prog, py - 34 * prog);
-              ctx.lineTo(rx + 56 * prog, py - 34 * prog);
-              ctx.lineTo(rx + 72 * prog, py);
-              ctx.closePath();
-              ctx.fill();
-            } else {
-              ctx.fillRect(rx, py - cH * 0.9, cW, cH * 0.9);
-              ctx.fillRect(rx - cW * 1.2, py - cH * 0.55, cW * 1.2, cW * 0.75);
             }
           }
         }
       }
+      ctx.restore();
     }
 
-    // Top-Center Biome Environment Pill
+    if (desertAlpha > 0.03) {
+      ctx.save();
+      ctx.globalAlpha = desertAlpha;
+      for (let p = 0; p < propCount; p++) {
+        const rawD = (p * (propTrack / propCount) - (roadScroll * 1.45)) % propTrack;
+        const dist = rawD < 0 ? rawD + propTrack : rawD;
+        const prog = 1.0 - (dist / propTrack);
+        if (prog > 0.06 && prog < 0.96) {
+          const pt = Math.pow(prog, 2.0);
+          const py = getY(pt);
+          const pcx = getCX(pt);
+          const prw = getRW(pt);
+          const cH = 44 * prog;
+          const cW = Math.max(3, 8 * prog);
+          const lx = pcx - prw - (48 + (p % 3) * 24) * prog;
+          const rx = pcx + prw + (44 + ((p + 1) % 3) * 24) * prog;
+          ctx.fillStyle = pal.cactus;
+          ctx.fillRect(lx, py - cH, cW, cH);
+          ctx.fillRect(lx - cW * 1.4, py - cH * 0.65, cW * 1.4, cW * 0.8);
+          ctx.fillRect(lx - cW * 1.4, py - cH * 0.88, cW * 0.8, cH * 0.28);
+          ctx.fillRect(lx + cW, py - cH * 0.5, cW * 1.3, cW * 0.8);
+          ctx.fillRect(lx + cW * 1.6, py - cH * 0.72, cW * 0.8, cH * 0.28);
+          if (p % 2 === 0) {
+            ctx.fillStyle = pal.desertBot;
+            ctx.beginPath();
+            ctx.moveTo(rx, py);
+            ctx.lineTo(rx + 18 * prog, py - 34 * prog);
+            ctx.lineTo(rx + 56 * prog, py - 34 * prog);
+            ctx.lineTo(rx + 72 * prog, py);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.fillRect(rx, py - cH * 0.9, cW, cH * 0.9);
+            ctx.fillRect(rx - cW * 1.2, py - cH * 0.55, cW * 1.2, cW * 0.75);
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    // Top-Center Stage Indicator Pill (Stage 1/3 -> 2/3 -> 3/3)
     ctx.save();
-    const biomeLabel = isTunnel ? '🚇 CYBER TUNNEL' : (isBridge ? '🌊 OCEAN BRIDGE' : (isDesert ? '🏜️ DESERT HIGHWAY' : '🏙️ CITY EXPRESSWAY'));
+    const biomeLabel = (stageProgress >= 0.666)
+      ? '🌊 STAGE 3/3 • OCEAN BRIDGE'
+      : (stageProgress >= 0.333 ? '🏜️ STAGE 2/3 • DESERT HIGHWAY' : '🏙️ STAGE 1/3 • CITY EXPRESSWAY');
     ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     const bMet = ctx.measureText(biomeLabel);
     const bpW = bMet.width + 20;
@@ -8734,8 +8775,8 @@ body.is-app .main-content {
     ctx.fillText(biomeLabel, w / 2, 24);
     ctx.restore();
 
-    // 4. Street Lamps (City mode only, clean desert open road in Desert mode)
-    if (isCity) {
+    // 4. Street Lamps (only during calm Stage 1 City Expressway)
+    if (cityAlpha > 0.35) {
       const lampCount = 10;
       const lampTrackLength = 1400;
       for (let i = 0; i < lampCount; i++) {
