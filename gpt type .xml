@@ -9166,21 +9166,8 @@ body.is-app .main-content {
       if (mFinish) mFinish.classList.toggle('active', pct >= 98);
     }
 
-    // Milestone Announcements along the course
-    const ms = getCarCourseMilestones(boundaryKm);
-    if (carDistanceKm >= ms.skyBridgeKm && carDistanceKm < ms.skyBridgeKm + 0.05 && lastMilestoneAnnounced !== 'sky') {
-      lastMilestoneAnnounced = 'sky';
-      triggerCarMilestoneBanner('⚡ 🌉 CHECKPOINT 1: SKY BRIDGE REACHED! ⚡');
-    } else if (carDistanceKm >= ms.bridgeStartKm && carDistanceKm < ms.bridgeStartKm + 0.06 && lastMilestoneAnnounced !== 'bridge') {
-      lastMilestoneAnnounced = 'bridge';
-      triggerCarMilestoneBanner('⚡ 🌁 CROSSING OCEAN SUSPENSION BRIDGE! ⚡');
-    } else if (carDistanceKm >= ms.tunnelStartKm && carDistanceKm < ms.tunnelStartKm + 0.06 && lastMilestoneAnnounced !== 'tunnel') {
-      lastMilestoneAnnounced = 'tunnel';
-      triggerCarMilestoneBanner('⚡ 🚇 ENTERING CYBER NEON TUNNEL! ⚡');
-    } else if (boundaryKm > 0 && carDistanceKm >= boundaryKm - 0.20 && carDistanceKm < boundaryKm - 0.12 && lastMilestoneAnnounced !== 'final') {
-      lastMilestoneAnnounced = 'final';
-      triggerCarMilestoneBanner('🏁 FINAL SPRINT: 200m TO BOUNDARY FINISH! 🏁');
-    }
+    // Keep top of highway clean & immersive (progress shown smoothly on HUD track bar)
+    void ms;
   }
 
   function drawCarScene() {
@@ -9189,23 +9176,24 @@ body.is-app .main-content {
     const ctx = canvas.getContext('2d');
     const w = canvas.width;
     const h = canvas.height;
+    const animNow = Date.now() * 0.001;
 
     ctx.clearRect(0, 0, w, h);
-    const horizonY = 12;
+    const horizonY = 64;
 
     const boundaryKm = getCarTargetBoundaryKm(carTimeLimit);
     const ms = getCarCourseMilestones(boundaryKm);
 
     const pal = getCanvasThemePalette();
-    // Smooth 4-Stage World Progression across the ENTIRE race level (zero rapid flashing!):
-    // Stage 1 (0% - 25%): City Expressway
-    // Stage 2 (25% - 50%): Desert Highway
-    // Stage 3 (50% - 75%): Ocean Bridge
-    // Stage 4 (75% - 100%): Cosmic Galaxy Road (Sun, Moon, Twinkling Stars, Ringed & Glowing Planets!)
-    // (In Endless mode: 1.0 km per calm stage -> 4.0 km full cycle)
+    // Smooth 4-Stage World Progression across the ENTIRE race level:
+    // Stage 1 (0% - 25%): Metropolis City Expressway
+    // Stage 2 (25% - 50%): Golden Canyon & Sahara Desert Highway
+    // Stage 3 (50% - 75%): Ocean Suspension Bridge
+    // Stage 4 (75% - 100%): Cosmic Galaxy Road
+    // (In Endless mode: 1.2 km per calm stage -> 4.8 km full cycle with wide smooth cross-fades)
     const stageProgress = (boundaryKm > 0)
       ? Math.min(0.9999, Math.max(0, carDistanceKm / boundaryKm))
-      : ((carDistanceKm % 4.0) / 4.0);
+      : ((carDistanceKm % 4.8) / 4.8);
 
     function lerpHex(hexA, hexB, f) {
       f = Math.max(0, Math.min(1, f));
@@ -9218,79 +9206,351 @@ body.is-app .main-content {
       return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
     }
 
-    const transSpan = 0.045; // Smooth gentle cross-fade across ~4.5% of race
-    const desertMix = (stageProgress <= 0.25) ? 0 : (stageProgress < 0.25 + transSpan ? (stageProgress - 0.25) / transSpan : 1);
-    const oceanMix  = (stageProgress <= 0.50) ? 0 : (stageProgress < 0.50 + transSpan ? (stageProgress - 0.50) / transSpan : 1);
-    const galaxyMix = (stageProgress <= 0.75) ? 0 : (stageProgress < 0.75 + transSpan ? (stageProgress - 0.75) / transSpan : 1);
+    // Cubic Hermite smoothstep across a generous ~10% race window for velvety-smooth biome transitions
+    function smoothMix(val, start, span) {
+      if (val <= start) return 0;
+      if (val >= start + span) return 1;
+      const x = (val - start) / span;
+      return x * x * (3 - 2 * x);
+    }
 
-    const cityAlpha   = Math.max(0, Math.min(1, 1 - desertMix));
+    const transSpan = 0.096;
+    const desertMix = smoothMix(stageProgress, 0.25 - transSpan * 0.5, transSpan);
+    const oceanMix  = smoothMix(stageProgress, 0.50 - transSpan * 0.5, transSpan);
+    const galaxyMix = smoothMix(stageProgress, 0.75 - transSpan * 0.5, transSpan);
+
+    // Loop-back blend at the end of Endless mode (95.2% -> 100% smoothly blends Galaxy back into City!)
+    const loopCityMix = (boundaryKm === 0 && stageProgress > 1 - transSpan * 0.5)
+      ? smoothMix(stageProgress, 1 - transSpan * 0.5, transSpan * 0.5)
+      : 0;
+
+    const rawCity   = Math.max(0, Math.min(1, 1 - desertMix));
+    const cityAlpha   = Math.max(rawCity, loopCityMix);
     const desertAlpha = Math.max(0, Math.min(1, desertMix * (1 - oceanMix)));
     const bridgeAlpha = Math.max(0, Math.min(1, oceanMix * (1 - galaxyMix)));
-    const galaxyAlpha = Math.max(0, Math.min(1, galaxyMix));
+    const galaxyAlpha = Math.max(0, Math.min(1, galaxyMix * (1 - loopCityMix)));
 
-    const isCity   = cityAlpha > 0.25;
-    const isDesert = desertAlpha > 0.25;
-    const isBridge = bridgeAlpha > 0.25;
-    const isGalaxy = galaxyAlpha > 0.35;
-    const isTunnel = false; // Kept strictly to 4 calm, scenic stages per level
+    // Smoothly interpolated Sky, Horizon Glow & Terrain colors across all 4 stages (ZERO boolean cuts!)
+    const desertSkyTopCol = pal.isLight ? '#fb923c' : '#431407';
+    const desertSkyBotCol = pal.isLight ? '#fde68a' : '#9a3412';
+    const oceanSkyTopCol  = pal.isLight ? '#0284c7' : '#082f49';
+    const oceanSkyBotCol  = pal.isLight ? '#bae6fd' : '#0369a1';
 
-    // Smoothly interpolated Terrain & Sky colors across Stage 1 -> Stage 2 -> Stage 3 -> Stage 4 (Galaxy)
-    let curGroundTop = lerpHex(pal.cityGroundTop, pal.desertTop, desertMix);
-    let curGroundBot = lerpHex(pal.cityGroundBot, pal.desertBot, desertMix);
-    let curSkyTop = lerpHex(pal.skyTop, pal.desertSkyTop, desertMix);
-    let curSkyBot = lerpHex(pal.skyBot, pal.desertSkyBot, desertMix);
+    let curGroundTop = lerpHex(pal.cityGroundTop, '#78350f', desertMix);
+    let curGroundBot = lerpHex(pal.cityGroundBot, '#451a03', desertMix);
+    let curSkyTop    = lerpHex(pal.skyTop, desertSkyTopCol, desertMix);
+    let curSkyBot    = lerpHex(pal.skyBot, desertSkyBotCol, desertMix);
+    let curHorizonGlow = lerpHex('#38bdf8', '#f59e0b', desertMix);
 
     if (oceanMix > 0) {
-      curGroundTop = lerpHex(curGroundTop, pal.waterTop, oceanMix);
-      curGroundBot = lerpHex(curGroundBot, pal.waterBot, oceanMix);
-      curSkyTop = lerpHex(curSkyTop, pal.skyTop, oceanMix);
-      curSkyBot = lerpHex(curSkyBot, pal.skyBot, oceanMix);
+      curGroundTop   = lerpHex(curGroundTop, '#0c4a6e', oceanMix);
+      curGroundBot   = lerpHex(curGroundBot, '#082f49', oceanMix);
+      curSkyTop      = lerpHex(curSkyTop, oceanSkyTopCol, oceanMix);
+      curSkyBot      = lerpHex(curSkyBot, oceanSkyBotCol, oceanMix);
+      curHorizonGlow = lerpHex(curHorizonGlow, '#7dd3fc', oceanMix);
     }
 
     if (galaxyMix > 0) {
-      curGroundTop = lerpHex(curGroundTop, '#030212', galaxyMix);
-      curGroundBot = lerpHex(curGroundBot, '#0b0626', galaxyMix);
-      curSkyTop = lerpHex(curSkyTop, '#02010a', galaxyMix);
-      curSkyBot = lerpHex(curSkyBot, '#080420', galaxyMix);
+      curGroundTop   = lerpHex(curGroundTop, '#030212', galaxyMix);
+      curGroundBot   = lerpHex(curGroundBot, '#0b0626', galaxyMix);
+      curSkyTop      = lerpHex(curSkyTop, '#02010a', galaxyMix);
+      curSkyBot      = lerpHex(curSkyBot, '#080420', galaxyMix);
+      curHorizonGlow = lerpHex(curHorizonGlow, '#a855f7', galaxyMix);
     }
 
-    // 1. Smoothly Blended Terrain / Deep Space Backdrop
-    const groundGrad = ctx.createLinearGradient(0, 0, 0, h);
+    if (loopCityMix > 0) {
+      curGroundTop   = lerpHex(curGroundTop, pal.cityGroundTop, loopCityMix);
+      curGroundBot   = lerpHex(curGroundBot, pal.cityGroundBot, loopCityMix);
+      curSkyTop      = lerpHex(curSkyTop, pal.skyTop, loopCityMix);
+      curSkyBot      = lerpHex(curSkyBot, pal.skyBot, loopCityMix);
+      curHorizonGlow = lerpHex(curHorizonGlow, '#38bdf8', loopCityMix);
+    }
+
+    // Continuous Road Asphalt, Kerb & Lane Marking Color Interpolation (100% smooth transitions!)
+    let curRoadLight = lerpHex(pal.roadLight, '#2b221b', desertMix);
+    let curRoadDark  = lerpHex(pal.roadDark, '#211914', desertMix);
+    let curKerbA     = lerpHex('#ef4444', '#d97706', desertMix);
+    let curKerbB     = lerpHex('#f8fafc', '#fef3c7', desertMix);
+    let curCenterDash = lerpHex('#facc15', '#fbbf24', desertMix);
+
+    if (oceanMix > 0) {
+      curRoadLight  = lerpHex(curRoadLight, '#1b2a42', oceanMix);
+      curRoadDark   = lerpHex(curRoadDark, '#132033', oceanMix);
+      curKerbA      = lerpHex(curKerbA, '#0284c7', oceanMix);
+      curKerbB      = lerpHex(curKerbB, '#e0f2fe', oceanMix);
+      curCenterDash = lerpHex(curCenterDash, '#fde047', oceanMix);
+    }
+    if (galaxyMix > 0) {
+      curRoadLight  = lerpHex(curRoadLight, '#110d30', galaxyMix);
+      curRoadDark   = lerpHex(curRoadDark, '#09071e', galaxyMix);
+      curKerbA      = lerpHex(curKerbA, '#a855f7', galaxyMix);
+      curKerbB      = lerpHex(curKerbB, '#38bdf8', galaxyMix);
+      curCenterDash = lerpHex(curCenterDash, '#f0abfc', galaxyMix);
+    }
+    if (loopCityMix > 0) {
+      curRoadLight  = lerpHex(curRoadLight, pal.roadLight, loopCityMix);
+      curRoadDark   = lerpHex(curRoadDark, pal.roadDark, loopCityMix);
+      curKerbA      = lerpHex(curKerbA, '#ef4444', loopCityMix);
+      curKerbB      = lerpHex(curKerbB, '#f8fafc', loopCityMix);
+      curCenterDash = lerpHex(curCenterDash, '#facc15', loopCityMix);
+    }
+
+    // 1. Panoramic Sky Backdrop (0 .. horizonY)
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 12);
+    skyGrad.addColorStop(0, curSkyTop);
+    skyGrad.addColorStop(1, curSkyBot);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, horizonY + 12);
+
+    // Terrain / Ocean / Space Ground Backdrop (horizonY .. h)
+    const groundGrad = ctx.createLinearGradient(0, horizonY, 0, h);
     groundGrad.addColorStop(0, curGroundTop);
     groundGrad.addColorStop(1, curGroundBot);
     ctx.fillStyle = groundGrad;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(0, horizonY, w, h - horizonY);
 
-    // Subtle desert dunes fade in smoothly during Stage 2
-    if (desertAlpha > 0.02) {
+    const horizonDrift = -roadCurve * 0.18;
+
+    // 1A. STAGE 1 HORIZON & URBAN GROUND: Distant Metropolis Skyline Silhouette & City Lights
+    if (cityAlpha > 0.015) {
       ctx.save();
-      ctx.fillStyle = pal.desertDune;
-      ctx.globalAlpha = 0.32 * desertAlpha;
-      for (let d = 0; d < 6; d++) {
-        const dx = (d * 210 - (roadScroll * 0.04) % 210);
+      ctx.globalAlpha = cityAlpha;
+      // Ambient urban twilight glow on horizon
+      const cityGlow = ctx.createLinearGradient(0, horizonY - 26, 0, horizonY + 8);
+      cityGlow.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      cityGlow.addColorStop(1, 'rgba(56, 189, 248, 0.22)');
+      ctx.fillStyle = cityGlow;
+      ctx.fillRect(0, horizonY - 26, w, 34);
+
+      // Far parallax skyline layer
+      const skylineDefs = [
+        [20, 22, 26], [50, 34, 22], [76, 18, 28], [110, 40, 24], [140, 27, 30], [176, 46, 20],
+        [202, 24, 26], [234, 36, 24], [264, 20, 32], [302, 42, 22], [330, 28, 26], [362, 18, 24],
+        [585, 22, 26], [616, 38, 24], [646, 25, 28], [680, 48, 22], [708, 30, 28], [742, 42, 24],
+        [772, 21, 30], [808, 37, 25], [840, 26, 28], [874, 44, 22], [902, 29, 26], [932, 20, 26]
+      ];
+      skylineDefs.forEach(([bx, bh, bw], idx) => {
+        const sx = bx + horizonDrift * 0.5;
+        ctx.fillStyle = (idx % 2 === 0) ? '#0f172a' : '#1e293b';
+        ctx.fillRect(sx, horizonY - bh, bw, bh + 1);
+        // Spire antenna & pulsing aviation beacon on tall towers
+        if (bh >= 38) {
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(sx + bw * 0.5, horizonY - bh);
+          ctx.lineTo(sx + bw * 0.5, horizonY - bh - 10);
+          ctx.stroke();
+          const blink = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(animNow * 4 + idx));
+          ctx.fillStyle = `rgba(239, 68, 68, ${blink.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(sx + bw * 0.5, horizonY - bh - 10, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Distant lit office floor strips
+        ctx.fillStyle = (idx % 3 === 0) ? 'rgba(253, 224, 71, 0.35)' : 'rgba(56, 189, 248, 0.35)';
+        for (let wy = horizonY - bh + 5; wy < horizonY - 3; wy += 6) {
+          ctx.fillRect(sx + 3, wy, bw - 6, 1.8);
+        }
+      });
+
+      // Subtle perspective urban boulevard ground grid lines
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+      ctx.lineWidth = 1;
+      for (let gy = 1; gy <= 6; gy++) {
+        const yy = horizonY + Math.pow(gy / 6, 1.8) * (h - horizonY);
         ctx.beginPath();
-        ctx.arc(dx, 95, 110, Math.PI, 0);
-        ctx.fill();
+        ctx.moveTo(0, yy);
+        ctx.lineTo(w, yy);
+        ctx.stroke();
       }
       ctx.restore();
     }
 
-    // Gentle shimmering ocean waves fade in smoothly during Stage 3
-    if (bridgeAlpha > 0.02) {
+    // 1B. STAGE 2 HORIZON & ROLLING 3D SAND DUNES: Golden Desert Sun & Monument Valley Mesas
+    if (desertAlpha > 0.015) {
       ctx.save();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-      ctx.globalAlpha = bridgeAlpha;
-      for (let r = 0; r < 25; r++) {
-        const ry = (r * 21 + (roadScroll * 0.4)) % h;
-        const rwX = (r * 97) % w;
-        ctx.fillRect(rwX, ry, 60, 2);
+      ctx.globalAlpha = desertAlpha;
+
+      // Blazing Golden Sunset Sun near horizon
+      const dSunX = w * 0.72 + horizonDrift * 0.35;
+      const dSunY = horizonY - 16;
+      const dSunHalo = ctx.createRadialGradient(dSunX, dSunY, 6, dSunX, dSunY, 68);
+      dSunHalo.addColorStop(0, 'rgba(254, 240, 138, 0.92)');
+      dSunHalo.addColorStop(0.35, 'rgba(251, 146, 60, 0.48)');
+      dSunHalo.addColorStop(1, 'rgba(234, 88, 12, 0)');
+      ctx.fillStyle = dSunHalo;
+      ctx.beginPath();
+      ctx.arc(dSunX, dSunY, 68, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(dSunX, dSunY, 17, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Distant Monument-Valley Red-Rock Canyon Mountain & Mesa Silhouette on Horizon
+      ctx.fillStyle = '#7c2d12';
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY + 1);
+      ctx.lineTo(35 + horizonDrift * 0.4, horizonY - 18);
+      ctx.lineTo(88 + horizonDrift * 0.4, horizonY - 18);
+      ctx.lineTo(112 + horizonDrift * 0.4, horizonY - 4);
+      ctx.lineTo(168 + horizonDrift * 0.4, horizonY - 4);
+      ctx.lineTo(192 + horizonDrift * 0.4, horizonY - 27);
+      ctx.lineTo(252 + horizonDrift * 0.4, horizonY - 27);
+      ctx.lineTo(278 + horizonDrift * 0.4, horizonY - 2);
+      ctx.lineTo(645 + horizonDrift * 0.4, horizonY - 2);
+      ctx.lineTo(675 + horizonDrift * 0.4, horizonY - 24);
+      ctx.lineTo(735 + horizonDrift * 0.4, horizonY - 24);
+      ctx.lineTo(762 + horizonDrift * 0.4, horizonY - 7);
+      ctx.lineTo(820 + horizonDrift * 0.4, horizonY - 19);
+      ctx.lineTo(875 + horizonDrift * 0.4, horizonY - 19);
+      ctx.lineTo(905 + horizonDrift * 0.4, horizonY - 5);
+      ctx.lineTo(w, horizonY + 1);
+      ctx.closePath();
+      ctx.fill();
+
+      // Multi-Layered Sweeping 3D Rolling Sand Dunes with Sunlit & Shadowed Slopes
+      const duneBands = [
+        { yBase: horizonY + 34, amp: 18, speed: 0.05, colTop: '#d97706', colBot: '#92400e' },
+        { yBase: horizonY + 95, amp: 26, speed: 0.11, colTop: '#f59e0b', colBot: '#b45309' },
+        { yBase: horizonY + 185, amp: 34, speed: 0.20, colTop: '#ca8a04', colBot: '#78350f' }
+      ];
+      duneBands.forEach((db, bIdx) => {
+        const dGrad = ctx.createLinearGradient(0, db.yBase - db.amp, 0, db.yBase + 95);
+        dGrad.addColorStop(0, db.colTop);
+        dGrad.addColorStop(1, db.colBot);
+        ctx.fillStyle = dGrad;
+        const shift = (roadScroll * db.speed) % 320;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, db.yBase);
+        for (let x = -320; x <= w + 320; x += 160) {
+          const wx = x - shift;
+          const crestY = db.yBase - Math.sin((x / 160 + bIdx) * 1.4) * db.amp;
+          ctx.quadraticCurveTo(wx + 80, crestY - db.amp * 0.55, wx + 160, db.yBase);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // Gentle Wind-Blown Golden Desert Sand Wisps
+      ctx.strokeStyle = 'rgba(254, 243, 199, 0.18)';
+      ctx.lineWidth = 1.4;
+      for (let sw = 0; sw < 8; sw++) {
+        const wy = horizonY + 55 + ((sw * 53 + roadScroll * 0.55) % (h - horizonY - 70));
+        const wx = ((sw * 173 + animNow * 55) % (w + 120)) - 60;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.quadraticCurveTo(wx + 35, wy - 5, wx + 70, wy + 2);
+        ctx.stroke();
       }
       ctx.restore();
     }
 
-    // Cosmic Galaxy Backdrop: Milky Way Nebulae, Twinkling Stars, Golden Sun & Silver Moon (Stage 4!)
-    if (galaxyAlpha > 0.02) {
-      const gNow = Date.now() * 0.001;
+    // 1C. STAGE 3 HORIZON & LIVING 3D OCEAN WATER: Coastal Islands, Lighthouse, Seagulls & Rolling Waves
+    if (bridgeAlpha > 0.015) {
+      ctx.save();
+      ctx.globalAlpha = bridgeAlpha;
+
+      // Distant Misty Ocean Islands & Coastal Lighthouse on Horizon
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(35 + horizonDrift * 0.35, horizonY + 1);
+      ctx.quadraticCurveTo(105 + horizonDrift * 0.35, horizonY - 17, 185 + horizonDrift * 0.35, horizonY + 1);
+      ctx.moveTo(765 + horizonDrift * 0.35, horizonY + 1);
+      ctx.quadraticCurveTo(835 + horizonDrift * 0.35, horizonY - 20, 915 + horizonDrift * 0.35, horizonY + 1);
+      ctx.fill();
+
+      // Coastal Lighthouse & Sweeping Beacon Beam on Right Headland
+      const lhX = 835 + horizonDrift * 0.35;
+      const lhY = horizonY - 10;
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(lhX - 2, lhY - 13, 4, 13);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(lhX - 2, lhY - 9, 4, 4);
+      const beamSweep = 0.25 + 0.75 * Math.abs(Math.sin(animNow * 1.4));
+      const lhBeam = ctx.createLinearGradient(lhX, lhY - 13, lhX - 75, lhY - 26);
+      lhBeam.addColorStop(0, `rgba(254, 249, 195, ${(0.55 * beamSweep).toFixed(2)})`);
+      lhBeam.addColorStop(1, 'rgba(254, 249, 195, 0)');
+      ctx.fillStyle = lhBeam;
+      ctx.beginPath();
+      ctx.moveTo(lhX, lhY - 13);
+      ctx.lineTo(lhX - 75, lhY - 24);
+      ctx.lineTo(lhX - 75, lhY - 6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Gentle Animated Gliding Seagulls in Marine Sky
+      ctx.strokeStyle = 'rgba(241, 245, 249, 0.75)';
+      ctx.lineWidth = 1.3;
+      [[210, 26, 1.0], [242, 34, 0.78], [715, 29, 0.9]].forEach(([gx, gy, gs], gIdx) => {
+        const flap = Math.sin(animNow * 4.5 + gIdx * 1.8) * 3.5 * gs;
+        const curGx = gx + Math.sin(animNow * 0.5 + gIdx) * 14;
+        ctx.beginPath();
+        ctx.moveTo(curGx - 8 * gs, gy - flap);
+        ctx.quadraticCurveTo(curGx - 3 * gs, gy - 4 * gs, curGx, gy);
+        ctx.quadraticCurveTo(curGx + 3 * gs, gy - 4 * gs, curGx + 8 * gs, gy - flap);
+        ctx.stroke();
+      });
+
+      // Rich Perspective Ocean Water Depth Gradient
+      const oceanGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+      oceanGrad.addColorStop(0, '#075985');
+      oceanGrad.addColorStop(0.35, '#0369a1');
+      oceanGrad.addColorStop(0.75, '#0c4a6e');
+      oceanGrad.addColorStop(1, '#082f49');
+      ctx.fillStyle = oceanGrad;
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+
+      // Shimmering Horizon Sun/Moonlight Reflection Column on Left & Right Water
+      [w * 0.18, w * 0.82].forEach((refX) => {
+        for (let sl = 0; sl < 14; sl++) {
+          const prog = sl / 14;
+          const sy = horizonY + 6 + Math.pow(prog, 1.6) * 180;
+          const sw = (14 + prog * 46) * (0.75 + 0.25 * Math.sin(animNow * 3.2 + sl));
+          ctx.fillStyle = `rgba(186, 230, 253, ${(0.28 * (1 - prog * 0.65)).toFixed(2)})`;
+          ctx.fillRect(refX - sw * 0.5 + Math.sin(animNow * 2 + sl) * 4, sy, sw, 2 + prog * 2.5);
+        }
+      });
+
+      // Perspective Rolling 3D Ocean Waves & White Sea-Foam Crests
+      for (let wv = 0; wv < 34; wv++) {
+        const rawP = ((wv / 34) + (roadScroll * 0.0014)) % 1.0;
+        const wp = rawP < 0 ? rawP + 1 : rawP;
+        const wt = Math.pow(wp, 1.85);
+        const wy = horizonY + wt * (h - horizonY);
+        const side = wv % 2 === 0 ? 0 : 1;
+        const waveLen = 36 + wt * 135;
+        const wxBase = side === 0
+          ? ((wv * 67) % Math.max(60, Math.floor(w * 0.34)))
+          : (w - waveLen - ((wv * 67) % Math.max(60, Math.floor(w * 0.34))));
+        const driftX = Math.sin(animNow * 1.8 + wv) * (4 + 8 * wt);
+
+        // Dark wave trough shadow
+        ctx.strokeStyle = `rgba(8, 47, 73, ${(0.45 * wp).toFixed(2)})`;
+        ctx.lineWidth = 1.5 + 3.5 * wt;
+        ctx.beginPath();
+        ctx.moveTo(wxBase + driftX, wy + 2);
+        ctx.quadraticCurveTo(wxBase + driftX + waveLen * 0.5, wy - (2 + 5 * wt), wxBase + driftX + waveLen, wy + 2);
+        ctx.stroke();
+
+        // Crisp white sea-foam wave crest
+        ctx.strokeStyle = `rgba(224, 242, 254, ${(0.18 + 0.36 * wp).toFixed(2)})`;
+        ctx.lineWidth = 1 + 2 * wt;
+        ctx.beginPath();
+        ctx.moveTo(wxBase + driftX + waveLen * 0.12, wy);
+        ctx.quadraticCurveTo(wxBase + driftX + waveLen * 0.5, wy - (2 + 4.5 * wt), wxBase + driftX + waveLen * 0.88, wy);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 1D. STAGE 4 COSMIC GALAXY BACKDROP: Milky Way Nebulae, Twinkling Stars, Golden Sun & Silver Moon
+    if (galaxyAlpha > 0.015) {
+      const gNow = animNow;
       ctx.save();
       ctx.globalAlpha = galaxyAlpha;
 
@@ -9327,7 +9587,6 @@ body.is-app .main-content {
         ctx.arc(sx, sy, sr, 0, Math.PI * 2);
         ctx.fill();
 
-        // Sparkling 4-point starburst rays on bright stars
         if (s % 7 === 0) {
           ctx.strokeStyle = starColors[s % starColors.length];
           ctx.lineWidth = 0.9;
@@ -9341,7 +9600,7 @@ body.is-app .main-content {
 
       // Radiant Golden Sun with Corona & Shimmering Solar Rays (Left Cosmic Horizon)
       const sunX = w * 0.145;
-      const sunY = 175;
+      const sunY = 185;
       const sunCorona = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 74);
       sunCorona.addColorStop(0, 'rgba(254, 249, 195, 0.95)');
       sunCorona.addColorStop(0.28, 'rgba(251, 191, 36, 0.55)');
@@ -9352,7 +9611,6 @@ body.is-app .main-content {
       ctx.arc(sunX, sunY, 74, 0, Math.PI * 2);
       ctx.fill();
 
-      // Gentle rotating solar corona rays
       ctx.save();
       ctx.translate(sunX, sunY);
       ctx.rotate(gNow * 0.12);
@@ -9379,7 +9637,7 @@ body.is-app .main-content {
 
       // Luminous Silver-Blue Cratered Moon (Right Cosmic Horizon)
       const moonX = w * 0.855;
-      const moonY = 146;
+      const moonY = 152;
       const moonHalo = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 54);
       moonHalo.addColorStop(0, 'rgba(224, 242, 254, 0.45)');
       moonHalo.addColorStop(0.55, 'rgba(125, 211, 252, 0.15)');
@@ -9399,7 +9657,6 @@ body.is-app .main-content {
       ctx.arc(moonX, moonY, 21, 0, Math.PI * 2);
       ctx.fill();
 
-      // Subtle realistic lunar craters
       ctx.fillStyle = 'rgba(100, 116, 139, 0.36)';
       [[-5, -4, 4.2], [6, 3, 5.2], [-3, 8, 3.0], [5, -8, 2.5]].forEach(([cxOff, cyOff, cr]) => {
         ctx.beginPath();
@@ -9409,13 +9666,6 @@ body.is-app .main-content {
 
       ctx.restore();
     }
-
-    // Smoothly Blended Sky
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 26);
-    skyGrad.addColorStop(0, curSkyTop);
-    skyGrad.addColorStop(1, curSkyBot);
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, w, horizonY + 26);
 
     // Road Projection Helpers
     function getT(baseProgress) {
@@ -9429,13 +9679,55 @@ body.is-app .main-content {
       return (w / 2) + roadCurve * Math.pow(u, 1.35);
     }
     function getRW(t) {
-      return 55 + (435 - 55) * Math.pow(t, 0.85);
+      return 48 + (435 - 48) * Math.pow(t, 0.85);
     }
     function getKW(t) {
       return 3 + 16 * t;
     }
 
-    // 2. Continuous Curved Perspective Highway Road
+    // 1E. OCEAN BRIDGE SUBSTRUCTURE CONCRETE PIERS & FOAMING WATER WAKES (Drawn beneath elevated bridge deck!)
+    if (bridgeAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = bridgeAlpha;
+      const pierCount = 7;
+      const pierTrack = 1400;
+      for (let prIdx = 0; prIdx < pierCount; prIdx++) {
+        const rawD = (prIdx * (pierTrack / pierCount) - (roadScroll * 1.45)) % pierTrack;
+        const dist = rawD < 0 ? rawD + pierTrack : rawD;
+        const prog = 1.0 - (dist / pierTrack);
+        if (prog > 0.08 && prog < 0.94) {
+          const pt = Math.pow(prog, 2.0);
+          const py = getY(pt);
+          const pcx = getCX(pt);
+          const prw = getRW(pt);
+          const pierW = Math.max(4, 18 * prog);
+          const pierDepth = Math.min(h - py + 12, (28 + 68 * prog));
+
+          [-1, 1].forEach((dir) => {
+            const px = dir < 0 ? (pcx - prw - 14 * prog - pierW) : (pcx + prw + 14 * prog);
+            const waterHitY = py + pierDepth * 0.72;
+
+            // Concrete column plunging into sea
+            const pCol = ctx.createLinearGradient(px, py, px + pierW, py);
+            pCol.addColorStop(0, '#334155');
+            pCol.addColorStop(0.5, '#64748b');
+            pCol.addColorStop(1, '#1e293b');
+            ctx.fillStyle = pCol;
+            ctx.fillRect(px, py - 2, pierW, pierDepth * 0.72 + 2);
+
+            // Foaming white sea-spray ring where pier meets water
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
+            ctx.lineWidth = Math.max(1, 2.2 * prog);
+            ctx.beginPath();
+            ctx.ellipse(px + pierW * 0.5, waterHitY, pierW * (0.95 + 0.15 * Math.sin(animNow * 3 + prIdx)), Math.max(2, 4.5 * prog), 0, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+        }
+      }
+      ctx.restore();
+    }
+
+    // 2. Continuous Curved Perspective Highway Road (Smoothly Blended Asphalt, Kerbs & Bridge Deck Aprons!)
     const numSegments = 65;
     const segLength = 40;
     const scrollOffset = (roadScroll % segLength) / segLength / numSegments;
@@ -9462,24 +9754,35 @@ body.is-app .main-content {
       const stripeIdx = Math.floor((roadScroll / segLength) - i);
       const isRed = (Math.abs(stripeIdx) % 2 === 0);
 
-      // Asphalt (Starlight Obsidian-Indigo during Cosmic Galaxy Road!)
+      // Elevated Steel Bridge Outer Girder Lip (fades in smoothly during Ocean Bridge!)
+      if (bridgeAlpha > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = bridgeAlpha;
+        ctx.fillStyle = '#334155';
+        const girder1 = kw1 * 1.65;
+        const girder2 = kw2 * 1.65;
+        ctx.beginPath();
+        ctx.moveTo(cx1 - rw1 - girder1, y1);
+        ctx.lineTo(cx1 + rw1 + girder1, y1);
+        ctx.lineTo(cx2 + rw2 + girder2, y2 + 4 * t2);
+        ctx.lineTo(cx2 - rw2 - girder2, y2 + 4 * t2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Smoothly Interpolated Asphalt
       ctx.beginPath();
       ctx.moveTo(cx1 - rw1, y1);
       ctx.lineTo(cx1 + rw1, y1);
       ctx.lineTo(cx2 + rw2, y2);
       ctx.lineTo(cx2 - rw2, y2);
       ctx.closePath();
-      if (isGalaxy) {
-        ctx.fillStyle = (Math.abs(stripeIdx) % 2 === 0) ? '#100c2e' : '#09071d';
-      } else {
-        ctx.fillStyle = (Math.abs(stripeIdx) % 2 === 0) ? pal.roadLight : pal.roadDark;
-      }
+      ctx.fillStyle = isRed ? curRoadLight : curRoadDark;
       ctx.fill();
 
-      // Left Kerb / Bridge Railing / Cosmic Galaxy Neon Edge
-      const kerbColor = isGalaxy
-        ? (isRed ? '#a855f7' : '#38bdf8')
-        : (isBridge ? '#38bdf8' : (isRed ? '#ef4444' : '#f8fafc'));
+      // Smoothly Interpolated Left & Right Kerbs
+      const kerbColor = isRed ? curKerbA : curKerbB;
 
       ctx.beginPath();
       ctx.moveTo(cx1 - rw1, y1);
@@ -9490,7 +9793,6 @@ body.is-app .main-content {
       ctx.fillStyle = kerbColor;
       ctx.fill();
 
-      // Right Kerb / Bridge Railing / Cosmic Galaxy Neon Edge
       ctx.beginPath();
       ctx.moveTo(cx1 + rw1, y1);
       ctx.lineTo(cx1 + rw1 + kw1, y1);
@@ -9500,17 +9802,26 @@ body.is-app .main-content {
       ctx.fillStyle = kerbColor;
       ctx.fill();
 
-      // Center Lane Divider (Yellow Dashes)
+      // Desert Blowing Sand Shoulder Edge Softening (smoothly blends road edge into sand!)
+      if (desertAlpha > 0.04 && isRed) {
+        ctx.save();
+        ctx.globalAlpha = desertAlpha * 0.28;
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(cx2 - rw2 - kw2 * 1.4, y1, kw2 * 1.9, Math.max(1.5, y2 - y1));
+        ctx.fillRect(cx2 + rw2 - kw2 * 0.5, y1, kw2 * 1.9, Math.max(1.5, y2 - y1));
+        ctx.restore();
+      }
+
+      // Center & Multi-Lane Dividers
       if (isRed) {
-        ctx.strokeStyle = '#facc15';
+        ctx.strokeStyle = curCenterDash;
         ctx.lineWidth = Math.max(1.2, 5 * t2);
         ctx.beginPath();
         ctx.moveTo(cx1, y1);
         ctx.lineTo(cx2, y2);
         ctx.stroke();
 
-        // White Lane Dashes
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
         ctx.lineWidth = Math.max(0.8, 3 * t2);
 
         ctx.beginPath();
@@ -9525,265 +9836,390 @@ body.is-app .main-content {
       }
     }
 
-    // 3. LANDMARKS RENDERING
-
-    // A. OVERHEAD SKY BRIDGE (at ms.skyBridgeKm)
-    const sDiff = ms.skyBridgeKm - carDistanceKm;
-    if (sDiff >= -0.02 && sDiff <= 0.14) {
-      const sProg = 1.0 - (sDiff / 0.14);
-      if (sProg >= 0.05 && sProg <= 1.0) {
-        const st = Math.pow(sProg, 2.0);
-        const sy = getY(st);
-        const scx = getCX(st);
-        const srw = getRW(st);
-        const sBridgeH = 110 * sProg;
-        const sBeamThick = 24 * sProg;
-
-        ctx.save();
-        // Left Structural Pillar
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(scx - srw - 22 * sProg, sy - sBridgeH, 12 * sProg, sBridgeH);
-
-        // Right Structural Pillar
-        ctx.fillRect(scx + srw + 10 * sProg, sy - sBridgeH, 12 * sProg, sBridgeH);
-
-        // Overhead Bridge Truss Beam
-        const gantryGrad = ctx.createLinearGradient(0, sy - sBridgeH, 0, sy - sBridgeH + sBeamThick);
-        gantryGrad.addColorStop(0, '#1e293b');
-        gantryGrad.addColorStop(0.5, '#0f172a');
-        gantryGrad.addColorStop(1, '#020617');
-        ctx.fillStyle = gantryGrad;
-        ctx.fillRect(scx - srw - 26 * sProg, sy - sBridgeH, (srw * 2) + 52 * sProg, sBeamThick);
-
-        // Glowing Neon Outlines
-        ctx.strokeStyle = '#06b6d4';
-        ctx.lineWidth = Math.max(1.5, 3 * sProg);
-        ctx.strokeRect(scx - srw - 26 * sProg, sy - sBridgeH, (srw * 2) + 52 * sProg, sBeamThick);
-
-        // Digital LED Sign
-        if (sProg > 0.25) {
-          ctx.fillStyle = 'rgba(6, 182, 212, 0.2)';
-          ctx.fillRect(scx - 140 * sProg, sy - sBridgeH + 3 * sProg, 280 * sProg, sBeamThick - 6 * sProg);
-          ctx.font = 'bold ' + Math.round(11 * sProg) + 'px monospace';
-          ctx.fillStyle = '#38bdf8';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('🌉 SKY BRIDGE ➔ CHECKPOINT 1 [ ' + ms.skyBridgeKm.toFixed(2) + ' km ]', scx, sy - sBridgeH + sBeamThick / 2);
+    // Continuous Bridge Side Steel Guardrails along Highway Edges (smoothly fades with bridgeAlpha!)
+    if (bridgeAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = bridgeAlpha;
+      [-1, 1].forEach((dir) => {
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let s = 0; s <= 24; s++) {
+          const t = getT(s / 24);
+          const ry = getY(t) - (4 + 15 * t);
+          const rx = getCX(t) + dir * (getRW(t) + getKW(t) * 0.9);
+          if (s === 0) ctx.moveTo(rx, ry);
+          else ctx.lineTo(rx, ry);
         }
-        ctx.restore();
-      }
+        ctx.stroke();
+
+        // Vertical guardrail posts
+        ctx.strokeStyle = '#cbd5e1';
+        for (let p = 1; p <= 14; p++) {
+          const rawP = ((p / 14) + ((roadScroll * 0.0022) % (1 / 14))) % 1.0;
+          const t = getT(rawP);
+          if (t > 0.01) {
+            const by = getY(t);
+            const postH = 4 + 15 * t;
+            const bx = getCX(t) + dir * (getRW(t) + getKW(t) * 0.9);
+            ctx.lineWidth = Math.max(1, 2.5 * t);
+            ctx.beginPath();
+            ctx.moveTo(bx, by);
+            ctx.lineTo(bx, by - postH);
+            ctx.stroke();
+          }
+        }
+      });
+      ctx.restore();
     }
 
-    // B. SUSPENSION BRIDGE CABLES & TOWERS (during bridge sector)
-    if (isBridge) {
+    // Soft Atmospheric Horizon Mist Veil (seamlessly melts road vanishing point into the horizon sky!)
+    const mistX = getCX(0);
+    const mistGrad = ctx.createRadialGradient(mistX, horizonY + 2, 6, mistX, horizonY + 2, 185);
+    mistGrad.addColorStop(0, curHorizonGlow + '48');
+    mistGrad.addColorStop(0.5, curHorizonGlow + '18');
+    mistGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = mistGrad;
+    ctx.fillRect(0, horizonY - 26, w, 64);
+
+    // 3. LANDMARKS & 4-STAGE REALISTIC 3D ROADSIDE WORLDS
+
+    // A. MONUMENTAL 3D GOLDEN-GATE / AKASHI SUSPENSION BRIDGE TOWERS & CABLES (smoothly fades with bridgeAlpha!)
+    if (bridgeAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = bridgeAlpha;
       const towerCount = 2;
       for (let tw = 0; tw < towerCount; tw++) {
-        const twProg = ((roadScroll * 0.8 + tw * 600) % 1200) / 1200;
-        if (twProg > 0.1 && twProg < 0.95) {
+        const twProg = ((roadScroll * 0.72 + tw * 600) % 1200) / 1200;
+        if (twProg > 0.06 && twProg < 0.96) {
           const tt = Math.pow(twProg, 2.0);
           const ty = getY(tt);
           const tcx = getCX(tt);
           const trw = getRW(tt);
-          const towerH = 220 * twProg;
+          const towerH = 245 * twProg;
+          const legW = Math.max(3, 16 * twProg);
+          const lx = tcx - trw - 28 * twProg;
+          const rx = tcx + trw + 12 * twProg;
+
+          // 3D Left & Right Steel Tower Pylons with Metallic Shading
+          [lx, rx].forEach((px) => {
+            const pGrad = ctx.createLinearGradient(px, ty - towerH, px + legW, ty);
+            pGrad.addColorStop(0, '#94a3b8');
+            pGrad.addColorStop(0.45, '#475569');
+            pGrad.addColorStop(1, '#1e293b');
+            ctx.fillStyle = pGrad;
+            ctx.fillRect(px, ty - towerH, legW, towerH + 8 * twProg);
+
+            // Blinking Red Aircraft Beacon on Tower Peak
+            const beaconPulse = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(animNow * 4.2 + tw));
+            ctx.fillStyle = `rgba(239, 68, 68, ${(beaconPulse * bridgeAlpha).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(px + legW * 0.5, ty - towerH - 3 * twProg, Math.max(1.5, 3.8 * twProg), 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Twin Horizontal Steel Cross-Girders & X-Bracing Connecting the Pylons
+          [0.96, 0.68].forEach((hFrac) => {
+            const gy = ty - towerH * hFrac;
+            const gh = Math.max(2, 9 * twProg);
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(lx, gy, (rx + legW) - lx, gh);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = Math.max(1, 2 * twProg);
+            ctx.beginPath();
+            ctx.moveTo(lx, gy);
+            ctx.lineTo(rx + legW, gy);
+            ctx.stroke();
+          });
+
+          // Fanning Illuminated Stay-Cables & Parabolic Main Suspension Swoop
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.62)';
+          ctx.lineWidth = Math.max(0.9, 2.2 * twProg);
+          for (let cb = 1; cb <= 7; cb++) {
+            const deckSpan = (cb * 11) * twProg;
+            const anchorY = ty - towerH * (0.72 + cb * 0.032);
+            // Outer & inner stay cables left
+            ctx.beginPath();
+            ctx.moveTo(lx + legW * 0.5, anchorY);
+            ctx.lineTo(tcx - trw - deckSpan * 0.45, ty);
+            ctx.moveTo(lx + legW * 0.5, anchorY);
+            ctx.lineTo(tcx - trw + deckSpan * 0.35, ty);
+            ctx.stroke();
+
+            // Outer & inner stay cables right
+            ctx.beginPath();
+            ctx.moveTo(rx + legW * 0.5, anchorY);
+            ctx.lineTo(tcx + trw + deckSpan * 0.45, ty);
+            ctx.moveTo(rx + legW * 0.5, anchorY);
+            ctx.lineTo(tcx + trw - deckSpan * 0.35, ty);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    // B. FINISH BOUNDARY CHECKERED ARCH (at finishKm)
+    if (boundaryKm > 0) {
+      const bDiff = ms.finishKm - carDistanceKm;
+      if (bDiff >= -0.03 && bDiff <= 0.15) {
+        const bProg = 1.0 - (bDiff / 0.15);
+        if (bProg >= 0.05 && bProg <= 1.0) {
+          const bt = Math.pow(bProg, 2.0);
+          const by = getY(bt);
+          const bcx = getCX(bt);
+          const brw = getRW(bt);
+          const archH = 125 * bProg;
 
           ctx.save();
-          // Left Tower Pylon
-          ctx.fillStyle = '#475569';
-          ctx.fillRect(tcx - trw - 30 * twProg, ty - towerH, 15 * twProg, towerH);
-          // Right Tower Pylon
-          ctx.fillRect(tcx + trw + 15 * twProg, ty - towerH, 15 * twProg, towerH);
+          const barH = Math.max(6, 24 * bt);
+          const numChecks = 18;
+          const checkW = (brw * 2) / numChecks;
+          for (let c = 0; c < numChecks; c++) {
+            ctx.fillStyle = (c % 2 === 0) ? '#ffffff' : '#090d16';
+            ctx.fillRect(bcx - brw + c * checkW, by - barH / 2, checkW, barH);
+          }
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = Math.max(1.5, 3 * bt);
+          ctx.strokeRect(bcx - brw, by - barH / 2, brw * 2, barH);
 
-          // Tower Cross Braces
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = Math.max(1.2, 3.5 * twProg);
-          ctx.beginPath();
-          ctx.moveTo(tcx - trw - 30 * twProg, ty - towerH * 0.68);
-          ctx.lineTo(tcx + trw + 30 * twProg, ty - towerH * 0.68);
-          ctx.moveTo(tcx - trw - 30 * twProg, ty - towerH);
-          ctx.lineTo(tcx + trw + 30 * twProg, ty - towerH);
-          ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(bcx - brw - 24 * bProg, by - archH, 14 * bProg, archH);
+          ctx.fillRect(bcx + brw + 10 * bProg, by - archH, 14 * bProg, archH);
 
-          // Illuminated Stay Cables
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
-          ctx.lineWidth = Math.max(1, 2.2 * twProg);
-          for (let cb = 1; cb <= 5; cb++) {
-            ctx.beginPath();
-            ctx.moveTo(tcx - trw - 22 * twProg, ty - towerH);
-            ctx.lineTo(tcx - trw - (cb * 7) * twProg, ty);
-            ctx.stroke();
+          const bannerGrad = ctx.createLinearGradient(0, by - archH, 0, by - archH + 30 * bProg);
+          bannerGrad.addColorStop(0, '#ef4444');
+          bannerGrad.addColorStop(1, '#991b1b');
+          ctx.fillStyle = bannerGrad;
+          ctx.fillRect(bcx - brw - 24 * bProg, by - archH, (brw * 2) + 48 * bProg, 30 * bProg);
 
-            ctx.beginPath();
-            ctx.moveTo(tcx + trw + 22 * twProg, ty - towerH);
-            ctx.lineTo(tcx + trw + (cb * 7) * twProg, ty);
-            ctx.stroke();
+          if (bProg > 0.3) {
+            ctx.font = 'bold ' + Math.round(13 * bProg) + 'px sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = '#000000';
+            ctx.shadowBlur = 6;
+            ctx.fillText('🏁 FINISH LINE 🏁', bcx, by - archH + 15 * bProg);
           }
           ctx.restore();
         }
       }
     }
 
-    // C. CYBER NEON TUNNEL RIBS (during tunnel sector)
-    if (isTunnel) {
-      const ribCount = 7;
-      for (let rb = 0; rb < ribCount; rb++) {
-        const rProg = ((roadScroll * 1.5 + rb * 180) % 1200) / 1200;
-        if (rProg > 0.08 && rProg < 0.98) {
-          const rt = Math.pow(rProg, 2.0);
-          const ry = getY(rt);
-          const rcx = getCX(rt);
-          const rrw = getRW(rt);
-          const archH = 135 * rProg;
-
-          ctx.save();
-          ctx.strokeStyle = (rb % 2 === 0) ? '#d946ef' : '#06b6d4';
-          ctx.lineWidth = Math.max(2.2, 6 * rProg);
-          ctx.shadowColor = (rb % 2 === 0) ? '#d946ef' : '#06b6d4';
-          ctx.shadowBlur = 14 * rProg;
-
-          ctx.beginPath();
-          // Hexagonal Cyber Arch
-          ctx.moveTo(rcx - rrw - 18 * rProg, ry);
-          ctx.lineTo(rcx - rrw - 12 * rProg, ry - archH * 0.7);
-          ctx.lineTo(rcx - rrw * 0.5, ry - archH);
-          ctx.lineTo(rcx + rrw * 0.5, ry - archH);
-          ctx.lineTo(rcx + rrw + 12 * rProg, ry - archH * 0.7);
-          ctx.lineTo(rcx + rrw + 18 * rProg, ry);
-          ctx.stroke();
-
-          // Overhead Center Light Strip
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(rcx - 6 * rProg, ry - archH - 2 * rProg, 12 * rProg, 5 * rProg);
-          ctx.restore();
-        }
-      }
-    }
-
-    // D. FINISH BOUNDARY CHECKERED ARCH (at finishKm)
-    const bDiff = ms.finishKm - carDistanceKm;
-    if (bDiff >= -0.03 && bDiff <= 0.15) {
-      const bProg = 1.0 - (bDiff / 0.15);
-      if (bProg >= 0.05 && bProg <= 1.0) {
-        const bt = Math.pow(bProg, 2.0);
-        const by = getY(bt);
-        const bcx = getCX(bt);
-        const brw = getRW(bt);
-        const archH = 125 * bProg;
-
-        ctx.save();
-        // Checkered Line on Asphalt
-        const barH = Math.max(6, 24 * bt);
-        const numChecks = 18;
-        const checkW = (brw * 2) / numChecks;
-        for (let c = 0; c < numChecks; c++) {
-          ctx.fillStyle = (c % 2 === 0) ? '#ffffff' : '#090d16';
-          ctx.fillRect(bcx - brw + c * checkW, by - barH / 2, checkW, barH);
-        }
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = Math.max(1.5, 3 * bt);
-        ctx.strokeRect(bcx - brw, by - barH / 2, brw * 2, barH);
-
-        // Overhead Grand Prix Finish Arch
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(bcx - brw - 24 * bProg, by - archH, 14 * bProg, archH);
-        ctx.fillRect(bcx + brw + 10 * bProg, by - archH, 14 * bProg, archH);
-
-        const bannerGrad = ctx.createLinearGradient(0, by - archH, 0, by - archH + 30 * bProg);
-        bannerGrad.addColorStop(0, '#ef4444');
-        bannerGrad.addColorStop(1, '#991b1b');
-        ctx.fillStyle = bannerGrad;
-        ctx.fillRect(bcx - brw - 24 * bProg, by - archH, (brw * 2) + 48 * bProg, 30 * bProg);
-
-        if (bProg > 0.3) {
-          ctx.font = 'bold ' + Math.round(13 * bProg) + 'px sans-serif';
-          ctx.fillStyle = '#ffffff';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.shadowColor = '#000000';
-          ctx.shadowBlur = 6;
-          ctx.fillText('🏁 GRAND PRIX FINISH BOUNDARY 🏁', bcx, by - archH + 15 * bProg);
-        }
-        ctx.restore();
-      }
-    }
-
-    // 3B. SMOOTH 3-STAGE ROADSIDE SCENERY (Stage 1 City -> Stage 2 Desert -> Stage 3 Ocean Bridge)
+    // 3B. STAGE 1 ROADSIDE: 3D Extruded Glass Skyscrapers, Neon Rooftops & Boulevard Trees
     const propCount = 10;
     const propTrack = 1800;
-    if (cityAlpha > 0.03) {
+    if (cityAlpha > 0.02) {
       ctx.save();
       ctx.globalAlpha = cityAlpha;
       for (let p = 0; p < propCount; p++) {
-        const rawD = (p * (propTrack / propCount) - (roadScroll * 1.45)) % propTrack;
+        const rawD = (p * (propTrack / propCount) - (roadScroll * 1.42)) % propTrack;
         const dist = rawD < 0 ? rawD + propTrack : rawD;
         const prog = 1.0 - (dist / propTrack);
-        if (prog > 0.06 && prog < 0.96) {
+        if (prog > 0.05 && prog < 0.96) {
           const pt = Math.pow(prog, 2.0);
           const py = getY(pt);
           const pcx = getCX(pt);
           const prw = getRW(pt);
-          const bW = (32 + (p % 3) * 14) * prog;
-          const bH = (65 + ((p * 29) % 75)) * prog;
-          const leftX = pcx - prw - (36 * prog) - bW;
-          const rightX = pcx + prw + (36 * prog);
-          ctx.fillStyle = pal.cityBldg;
+          const bW = (36 + (p % 3) * 15) * prog;
+          const bH = (78 + ((p * 37) % 85)) * prog;
+          const sideDepth = 14 * prog;
+
+          // Left 3D Tower (Front Facade + Inner 3D Perspective Side Wall Facing Highway!)
+          const leftX = pcx - prw - (46 * prog) - bW;
+          ctx.fillStyle = '#1e293b';
           ctx.fillRect(leftX, py - bH, bW, bH);
-          ctx.fillRect(rightX, py - bH * 0.9, bW, bH * 0.9);
-          if (prog > 0.22) {
-            ctx.fillStyle = pal.cityWin;
-            const winS = Math.max(2, 4 * prog);
-            for (let wy = 10 * prog; wy < bH - 10 * prog; wy += 12 * prog) {
-              for (let wx = 6 * prog; wx < bW - 8 * prog; wx += 10 * prog) {
-                ctx.fillRect(leftX + wx, py - bH + wy, winS, winS);
-                ctx.fillRect(rightX + wx, py - bH * 0.9 + wy, winS, winS);
+          // 3D Right Side Wall of Left Building
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.moveTo(leftX + bW, py - bH);
+          ctx.lineTo(leftX + bW + sideDepth, py - bH + 7 * prog);
+          ctx.lineTo(leftX + bW + sideDepth, py - 2 * prog);
+          ctx.lineTo(leftX + bW, py);
+          ctx.closePath();
+          ctx.fill();
+
+          // Right 3D Tower (Front Facade + Inner 3D Perspective Side Wall Facing Highway!)
+          const rH = bH * (0.86 + (p % 2) * 0.22);
+          const rightX = pcx + prw + (46 * prog);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(rightX, py - rH, bW, rH);
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.moveTo(rightX, py - rH);
+          ctx.lineTo(rightX - sideDepth, py - rH + 7 * prog);
+          ctx.lineTo(rightX - sideDepth, py - 2 * prog);
+          ctx.lineTo(rightX, py);
+          ctx.closePath();
+          ctx.fill();
+
+          // Glowing Neon Architectural Rooftop Trim Bars & Spire
+          ctx.fillStyle = (p % 2 === 0) ? '#38bdf8' : '#f59e0b';
+          ctx.fillRect(leftX, py - bH, bW, Math.max(1.5, 3 * prog));
+          ctx.fillStyle = (p % 2 === 0) ? '#a855f7' : '#38bdf8';
+          ctx.fillRect(rightX, py - rH, bW, Math.max(1.5, 3 * prog));
+
+          // Warm & Cool Illuminated Curtain-Wall Windows
+          if (prog > 0.16) {
+            const winW = Math.max(2, 5 * prog);
+            const winH = Math.max(1.8, 3.6 * prog);
+            for (let wy = 9 * prog; wy < bH - 9 * prog; wy += 10.5 * prog) {
+              for (let wx = 5 * prog; wx < bW - 7 * prog; wx += 9.5 * prog) {
+                const lit = ((Math.floor(wy + wx) + p) % 5 !== 0);
+                if (lit) {
+                  ctx.fillStyle = ((p + Math.floor(wx)) % 3 === 0) ? 'rgba(253, 224, 71, 0.78)' : 'rgba(125, 211, 252, 0.72)';
+                  ctx.fillRect(leftX + wx, py - bH + wy, winW, winH);
+                }
+                if (wy < rH - 9 * prog && ((Math.floor(wy * 2 + wx) + p) % 4 !== 0)) {
+                  ctx.fillStyle = ((p + Math.floor(wy)) % 2 === 0) ? 'rgba(125, 211, 252, 0.72)' : 'rgba(253, 224, 71, 0.75)';
+                  ctx.fillRect(rightX + wx, py - rH + wy, winW, winH);
+                }
               }
             }
           }
+
+          // Boulevard Street Trees between Road & Skyscrapers
+          const treeXLeft = pcx - prw - 25 * prog;
+          const treeXRight = pcx + prw + 25 * prog;
+          const trunkH = 18 * prog;
+          ctx.fillStyle = '#3f2e21';
+          ctx.fillRect(treeXLeft - 1.5 * prog, py - trunkH, 3 * prog, trunkH);
+          ctx.fillRect(treeXRight - 1.5 * prog, py - trunkH, 3 * prog, trunkH);
+          ctx.fillStyle = '#065f46';
+          ctx.beginPath();
+          ctx.arc(treeXLeft, py - trunkH - 5 * prog, 9 * prog, 0, Math.PI * 2);
+          ctx.arc(treeXRight, py - trunkH - 5 * prog, 9 * prog, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath();
+          ctx.arc(treeXLeft + 2 * prog, py - trunkH - 7 * prog, 5.5 * prog, 0, Math.PI * 2);
+          ctx.arc(treeXRight - 2 * prog, py - trunkH - 7 * prog, 5.5 * prog, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
       ctx.restore();
     }
 
-    if (desertAlpha > 0.03) {
+    // 3C. STAGE 2 ROADSIDE: Sculpted 3D Red-Rock Canyon Mesas, Curved Saguaro Cacti & Desert Boulders
+    if (desertAlpha > 0.02) {
       ctx.save();
       ctx.globalAlpha = desertAlpha;
       for (let p = 0; p < propCount; p++) {
-        const rawD = (p * (propTrack / propCount) - (roadScroll * 1.45)) % propTrack;
+        const rawD = (p * (propTrack / propCount) - (roadScroll * 1.42)) % propTrack;
         const dist = rawD < 0 ? rawD + propTrack : rawD;
         const prog = 1.0 - (dist / propTrack);
-        if (prog > 0.06 && prog < 0.96) {
+        if (prog > 0.05 && prog < 0.96) {
           const pt = Math.pow(prog, 2.0);
           const py = getY(pt);
           const pcx = getCX(pt);
           const prw = getRW(pt);
-          const cH = 44 * prog;
-          const cW = Math.max(3, 8 * prog);
-          const lx = pcx - prw - (48 + (p % 3) * 24) * prog;
-          const rx = pcx + prw + (44 + ((p + 1) % 3) * 24) * prog;
-          ctx.fillStyle = pal.cactus;
-          ctx.fillRect(lx, py - cH, cW, cH);
-          ctx.fillRect(lx - cW * 1.4, py - cH * 0.65, cW * 1.4, cW * 0.8);
-          ctx.fillRect(lx - cW * 1.4, py - cH * 0.88, cW * 0.8, cH * 0.28);
-          ctx.fillRect(lx + cW, py - cH * 0.5, cW * 1.3, cW * 0.8);
-          ctx.fillRect(lx + cW * 1.6, py - cH * 0.72, cW * 0.8, cH * 0.28);
-          if (p % 2 === 0) {
-            ctx.fillStyle = pal.desertBot;
+
+          // Helper for Organic Rounded Saguaro Cactus with Ground Shadow & Ribbing
+          const drawSaguaro = (cxPos, scaleF) => {
+            const cH = 48 * scaleF;
+            const cR = Math.max(2.2, 4.8 * scaleF);
+            // Warm sand shadow
+            ctx.fillStyle = 'rgba(69, 26, 3, 0.35)';
             ctx.beginPath();
-            ctx.moveTo(rx, py);
-            ctx.lineTo(rx + 18 * prog, py - 34 * prog);
-            ctx.lineTo(rx + 56 * prog, py - 34 * prog);
-            ctx.lineTo(rx + 72 * prog, py);
+            ctx.ellipse(cxPos + 6 * scaleF, py, 14 * scaleF, 3.5 * scaleF, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#15803d';
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = cR * 2;
+            // Main trunk + left & right curved Saguaro arms
+            ctx.beginPath();
+            ctx.moveTo(cxPos, py);
+            ctx.lineTo(cxPos, py - cH);
+            ctx.moveTo(cxPos, py - cH * 0.48);
+            ctx.quadraticCurveTo(cxPos - cR * 3.2, py - cH * 0.48, cxPos - cR * 3.2, py - cH * 0.78);
+            ctx.moveTo(cxPos, py - cH * 0.36);
+            ctx.quadraticCurveTo(cxPos + cR * 3.0, py - cH * 0.36, cxPos + cR * 3.0, py - cH * 0.66);
+            ctx.stroke();
+
+            // Sunlit green highlight rib
+            ctx.strokeStyle = '#4ade80';
+            ctx.lineWidth = Math.max(0.8, cR * 0.55);
+            ctx.beginPath();
+            ctx.moveTo(cxPos + cR * 0.35, py - 2 * scaleF);
+            ctx.lineTo(cxPos + cR * 0.35, py - cH + 2 * scaleF);
+            ctx.stroke();
+          };
+
+          // Helper for 3D Multi-Faced Red-Rock Sandstone Mesa / Butte
+          const drawRedRockMesa = (mx, mScale, flip) => {
+            const mW = 86 * mScale;
+            const mH = 58 * mScale;
+            // Sunlit sandstone cliff face
+            const rockGrad = ctx.createLinearGradient(mx, py - mH, mx, py);
+            rockGrad.addColorStop(0, '#ea580c');
+            rockGrad.addColorStop(0.45, '#c2410c');
+            rockGrad.addColorStop(1, '#7c2d12');
+            ctx.fillStyle = rockGrad;
+            ctx.beginPath();
+            ctx.moveTo(mx, py);
+            ctx.lineTo(mx + 14 * mScale, py - mH * 0.65);
+            ctx.lineTo(mx + 22 * mScale, py - mH);
+            ctx.lineTo(mx + mW * 0.66, py - mH);
+            ctx.lineTo(mx + mW * 0.76, py - mH * 0.55);
+            ctx.lineTo(mx + mW, py);
             ctx.closePath();
             ctx.fill();
+
+            // 3D Shadowed Cliff Flank
+            ctx.fillStyle = '#431407';
+            ctx.beginPath();
+            if (flip) {
+              ctx.moveTo(mx, py);
+              ctx.lineTo(mx + 14 * mScale, py - mH * 0.65);
+              ctx.lineTo(mx + 22 * mScale, py - mH);
+              ctx.lineTo(mx + 30 * mScale, py);
+            } else {
+              ctx.moveTo(mx + mW * 0.66, py - mH);
+              ctx.lineTo(mx + mW * 0.76, py - mH * 0.55);
+              ctx.lineTo(mx + mW, py);
+              ctx.lineTo(mx + mW * 0.58, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            // Sedimentary Sandstone Strata Lines
+            ctx.strokeStyle = 'rgba(253, 186, 116, 0.35)';
+            ctx.lineWidth = Math.max(0.8, 1.8 * mScale);
+            ctx.beginPath();
+            ctx.moveTo(mx + 16 * mScale, py - mH * 0.68);
+            ctx.lineTo(mx + mW * 0.72, py - mH * 0.68);
+            ctx.moveTo(mx + 10 * mScale, py - mH * 0.36);
+            ctx.lineTo(mx + mW * 0.84, py - mH * 0.36);
+            ctx.stroke();
+          };
+
+          const lx = pcx - prw - (46 + (p % 3) * 26) * prog;
+          const rx = pcx + prw + (42 + ((p + 1) % 3) * 24) * prog;
+
+          if (p % 3 === 0) {
+            drawRedRockMesa(lx - 65 * prog, prog, false);
+            drawSaguaro(rx, prog);
+          } else if (p % 3 === 1) {
+            drawSaguaro(lx, prog);
+            drawRedRockMesa(rx + 8 * prog, prog * 0.92, true);
           } else {
-            ctx.fillRect(rx, py - cH * 0.9, cW, cH * 0.9);
-            ctx.fillRect(rx - cW * 1.2, py - cH * 0.55, cW * 1.2, cW * 0.75);
+            drawSaguaro(lx, prog * 0.88);
+            drawSaguaro(rx + 18 * prog, prog * 1.05);
+            // Warm sandstone roadside boulders & desert scrub
+            ctx.fillStyle = '#9a3412';
+            ctx.beginPath();
+            ctx.ellipse(rx - 8 * prog, py - 3 * prog, 11 * prog, 6 * prog, 0, Math.PI, 0);
+            ctx.fill();
           }
         }
       }
       ctx.restore();
     }
 
-    // Cosmic Galaxy Roadside Planets (Saturn with Rings, Sapphire Earth, Crimson Mars, Violet Ice Giant)
+    // 3D. STAGE 4 ROADSIDE: Cosmic Galaxy Planets (Saturn with Rings, Sapphire Earth, Crimson Mars, Violet Ice Giant)
     if (galaxyAlpha > 0.03) {
       ctx.save();
       ctx.globalAlpha = galaxyAlpha;
@@ -9812,7 +10248,6 @@ body.is-app .main-content {
           const pr = Math.max(4, pd.r * (0.28 + 0.85 * prog));
 
           ctx.save();
-          // Outer planetary atmosphere glow
           const atm = ctx.createRadialGradient(px, py, pr * 0.6, px, py, pr * 1.8);
           atm.addColorStop(0, pd.c2 + '44');
           atm.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -9821,7 +10256,6 @@ body.is-app .main-content {
           ctx.arc(px, py, pr * 1.8, 0, Math.PI * 2);
           ctx.fill();
 
-          // Back half of planetary rings (drawn behind sphere)
           if (pd.hasRings) {
             ctx.save();
             ctx.translate(px, py);
@@ -9834,7 +10268,6 @@ body.is-app .main-content {
             ctx.restore();
           }
 
-          // 3D Spherical Planet Body
           const pGrad = ctx.createRadialGradient(px - pr * 0.35, py - pr * 0.35, pr * 0.12, px, py, pr);
           pGrad.addColorStop(0, pd.c1);
           pGrad.addColorStop(0.48, pd.c2);
@@ -9844,7 +10277,6 @@ body.is-app .main-content {
           ctx.arc(px, py, pr, 0, Math.PI * 2);
           ctx.fill();
 
-          // Subtle atmospheric bands or emerald cloud swirl
           if (pd.hasClouds) {
             ctx.fillStyle = 'rgba(110, 231, 183, 0.35)';
             ctx.beginPath();
@@ -9853,7 +10285,6 @@ body.is-app .main-content {
             ctx.fill();
           }
 
-          // Front half of planetary rings (drawn in front of sphere for true 3D overlap!)
           if (pd.hasRings) {
             ctx.save();
             ctx.translate(px, py);
@@ -9866,7 +10297,6 @@ body.is-app .main-content {
             ctx.restore();
           }
 
-          // Orbiting Mini-Moon
           if (pd.hasMoon) {
             const mAng = Date.now() * 0.0012 + p * 2.1;
             const mx = px + Math.cos(mAng) * (pr * 1.65);
@@ -9883,8 +10313,10 @@ body.is-app .main-content {
       ctx.restore();
     }
 
-    // 4. Street Lamps (only during calm Stage 1 City Expressway)
-    if (cityAlpha > 0.35) {
+    // 4. Street Lamps (Smoothly faded via cityAlpha — ZERO abrupt pop!)
+    if (cityAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = cityAlpha;
       const lampCount = 10;
       const lampTrackLength = 1400;
       for (let i = 0; i < lampCount; i++) {
@@ -9954,6 +10386,7 @@ body.is-app .main-content {
           ctx.fill();
         }
       }
+      ctx.restore();
     }
 
     // 5. Headlights
