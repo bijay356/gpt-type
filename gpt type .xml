@@ -8,7 +8,11 @@
 
   <meta charset='utf-8'/>
   <meta content='width=device-width, initial-scale=1.0, viewport-fit=cover' name='viewport'/>
-  <title><data:blog.pageTitle/></title>
+  <b:if cond='data:view.isHomepage'>
+    <title>GPT-TYPING &#8211; Free Online Typing Speed Test &amp; Touch Typing Tutor (123+ Languages)</title>
+  <b:else/>
+    <title><data:blog.pageTitle/></title>
+  </b:if>
   <link expr:href='data:blog.canonicalUrl' rel='canonical'/>
   <b:if cond='!data:view.isHomepage and data:blog.metaDescription'>
     <meta expr:content='data:blog.metaDescription' name='description'/>
@@ -20,26 +24,80 @@
     <meta content='Best free typing tool &amp; speed test in 123+ languages with fun typing games. Track WPM, accuracy &amp; consistency on any device.' name='twitter:description'/>
   </b:if>
   <meta content='GPT-TYPING' property='og:site_name'/>
-  <meta expr:content='data:blog.pageTitle' property='og:title'/>
+  <b:if cond='data:view.isHomepage'>
+    <meta content='GPT-TYPING &#8211; Free Online Typing Speed Test &amp; Touch Typing Tutor (123+ Languages)' property='og:title'/>
+    <meta content='GPT-TYPING &#8211; Free Online Typing Speed Test &amp; Touch Typing Tutor (123+ Languages)' name='twitter:title'/>
+  <b:else/>
+    <meta expr:content='data:blog.pageTitle' property='og:title'/>
+    <meta expr:content='data:blog.pageTitle' name='twitter:title'/>
+  </b:if>
   <meta expr:content='data:blog.canonicalUrl' property='og:url'/>
   <meta expr:content='data:view.isPost ? &quot;article&quot; : &quot;website&quot;' property='og:type'/>
   <meta content='summary_large_image' name='twitter:card'/>
-  <meta expr:content='data:blog.pageTitle' name='twitter:title'/>
   <b:if cond='data:view.isHomepage'>
     <script type='application/ld+json'>
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
       "name": "GPT-TYPING",
+      "alternateName": "GPT Typing Speed Test and Tutor",
       "url": "https://www.gpttyping.com/",
       "applicationCategory": "EducationalApplication",
       "operatingSystem": "All",
+      "inLanguage": "en",
       "description": "Best free typing tool and speed test in 123+ languages with fun typing games. Track WPM, accuracy and consistency on any device.",
+      "featureList": [
+        "Free Online Typing Speed Test with WPM, Accuracy, Consistency, and Error Tracking",
+        "Classic Touch Typing Tutor with Interactive Finger Guides and Shift+Key Practice across 123+ Languages",
+        "Car Race 3-Stage Typing Game and Ramayan Archery Typing Game",
+        "Mobile, Tablet, Desktop, and Bluetooth/USB External Keyboard Support",
+        "7 Color Themes and Procedural Mechanical Keyboard Sounds with Zero Signup"
+      ],
       "offers": {
         "@type": "Offer",
         "price": "0",
         "priceCurrency": "USD"
       }
+    }
+    </script>
+    <script type='application/ld+json'>
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is GPT-TYPING completely free with no signup required?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Every typing speed test, 123+ language touch typing lesson, Shift+Key drill, Car Race game, Ramayan Archery game, and Free Form mode on GPT-TYPING is 100% free with zero registration required."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does GPT-TYPING work on mobile phones and external Bluetooth or USB keyboards?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. GPT-TYPING works smoothly across desktop computers, laptops, tablets, and smartphones using either the on-screen touch keyboard or an external Bluetooth or USB-OTG keyboard."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How many languages and programming modes are supported?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "GPT-TYPING supports 123+ world languages and scripts including English, Spanish, French, German, Arabic, Hindi, Nepali, Chinese, Japanese, Korean, Russian, and developer coding modes."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What typing metrics does GPT-TYPING measure?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "GPT-TYPING measures real-time Net WPM, Raw Speed, Accuracy percentage, Rhythm Consistency percentage, Time elapsed, and Error count across all practice modes."
+          }
+        }
+      ]
     }
     </script>
   </b:if>
@@ -513,6 +571,8 @@ html, body {
   -webkit-text-size-adjust: 100%;
 }
 body.is-app {
+  display: flex !important;
+  flex-direction: column !important;
   min-height: 100vh !important;
   min-height: 100dvh !important;
   height: auto !important;
@@ -520,7 +580,13 @@ body.is-app {
   overflow-y: auto !important;
   overflow-x: hidden !important;
 }
+body.is-app #header-ads-section {
+  order: 1;
+  width: 100%;
+}
 body.is-app .app-wrapper {
+  order: 2;
+  width: 100%;
   min-height: 100vh !important;
   min-height: 100dvh !important;
   height: auto !important;
@@ -528,6 +594,173 @@ body.is-app .app-wrapper {
   overflow: visible !important;
   display: flex !important;
   flex-direction: column !important;
+}
+body.is-app #main {
+  order: 3;
+  width: 100%;
+}
+body.is-desktop-app #homeSeoHub,
+body.is-blogger-post #homeSeoHub,
+body.is-blogger-page #homeSeoHub {
+  display: none !important;
+}
+/* Sleek Server-Rendered Homepage SEO Hub and Latest Guides (Below the Fold) */
+.home-seo-hub {
+  width: 100%;
+  max-width: 1120px;
+  margin: 2.25rem auto 1.25rem auto;
+  padding: 2rem 1.5rem 1.75rem;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-main);
+  box-sizing: border-box;
+}
+.seo-hub-intro {
+  text-align: center;
+  max-width: 780px;
+  margin: 0 auto 1.75rem;
+}
+.seo-hub-h1 {
+  font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 0 0 0.65rem;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.seo-hub-lead {
+  font-size: 0.94rem;
+  line-height: 1.68;
+  color: var(--text-muted);
+  margin: 0;
+}
+.seo-features-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 2rem;
+}
+.seo-feat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1rem 1.05rem;
+}
+.seo-feat-card h2 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 0 0 0.4rem;
+}
+.seo-feat-card p {
+  font-size: 0.83rem;
+  line-height: 1.58;
+  color: var(--text-muted);
+  margin: 0;
+}
+.seo-guides-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.seo-guides-head h2 {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 0;
+}
+.seo-guides-all-link {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-card);
+  transition: border-color 0.2s, transform 0.2s;
+}
+.seo-guides-all-link:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.seo-guides-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 2rem;
+}
+.seo-guide-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 1rem 1.05rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  text-decoration: none;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.seo-guide-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.seo-guide-card h3 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.42;
+  margin: 0;
+}
+.seo-guide-meta {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.seo-faq-wrap {
+  max-width: 860px;
+  margin: 0 auto;
+}
+.seo-faq-wrap h2 {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 0 0 0.85rem;
+  text-align: center;
+}
+.seo-faq-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 0.78rem 1rem;
+  margin-bottom: 0.6rem;
+}
+.seo-faq-item summary {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-main);
+  cursor: pointer;
+  list-style: none;
+}
+.seo-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+.seo-faq-item p {
+  font-size: 0.84rem;
+  line-height: 1.62;
+  color: var(--text-muted);
+  margin: 0.55rem 0 0;
+}
+@media (max-width: 960px) {
+  .seo-features-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .seo-guides-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .home-seo-hub { padding: 1.4rem 0.9rem 1.15rem; margin-top: 1.25rem; }
+  .seo-features-grid, .seo-guides-grid { grid-template-columns: 1fr; }
 }
 body.is-app .main-content {
   flex: 1 0 auto !important;
@@ -1384,6 +1617,62 @@ body.is-app .main-content {
               </article>
             </div>
           </b:loop>
+        <b:elseif cond='data:view.isHomepage'/>
+          <section aria-label='About GPT-TYPING and Latest Typing Guides' class='home-seo-hub' id='homeSeoHub'>
+            <div class='seo-hub-intro'>
+              <h1 class='seo-hub-h1'>Free Online Typing Speed Test &amp; Touch Typing Tutor in 123+ Languages</h1>
+              <p class='seo-hub-lead'>Practice touch typing, benchmark your WPM, accuracy, and rhythm consistency, and play interactive typing games on any desktop, laptop, tablet, smartphone, or external Bluetooth/USB keyboard &#8212; 100% free with zero signup.</p>
+            </div>
+            <div class='seo-features-grid'>
+              <div class='seo-feat-card'>
+                <h2>&#9889; Global Speed Test</h2>
+                <p>Measure Net WPM, Raw Speed, Accuracy, Consistency %, and Errors across customizable timed tests (30s to 1h+) and 1,000-word endurance drills in 123+ languages.</p>
+              </div>
+              <div class='seo-feat-card'>
+                <h2>📚 Classic Touch Tutor</h2>
+                <p>Build true muscle memory with 1,000 progressive lessons, dual glowing hand guides, and dedicated Shift+Key practice across every supported language layout.</p>
+              </div>
+              <div class='seo-feat-card'>
+                <h2>🏎&#65039; Typing Games</h2>
+                <p>Sharpen speed under pressure with our 3-Stage Car Race highway game (City, Desert, Ocean Bridge) and Ramayan Archery reflex arcade &#8212; synced to all 7 color themes.</p>
+              </div>
+              <div class='seo-feat-card'>
+                <h2>📱 All-Device &amp; Private</h2>
+                <p>Connect an external keyboard to your phone or type on any computer. Everything runs locally in your browser with zero tracking, zero signup, and instant theme switching.</p>
+              </div>
+            </div>
+            <div class='seo-guides-head'>
+              <h2>📰 Latest Typing Speed Guides &amp; Tutorials</h2>
+              <a class='seo-guides-all-link' href='https://www.gpttyping.com/#blog' id='seoHubBrowseAll'>Browse All Typing Guides &#8594;</a>
+            </div>
+            <div class='seo-guides-grid'>
+              <b:loop values='data:posts' var='post'>
+                <a class='seo-guide-card' expr:href='data:post.url'>
+                  <h3><data:post.title/></h3>
+                  <span class='seo-guide-meta'>Read Full Guide &#8594;</span>
+                </a>
+              </b:loop>
+            </div>
+            <div class='seo-faq-wrap'>
+              <h2>Frequently Asked Questions</h2>
+              <details class='seo-faq-item'>
+                <summary>Is GPT-TYPING completely free with no signup required?</summary>
+                <p>Yes. Every typing speed test, 123+ language touch typing lesson, Shift+Key drill, Car Race game, Ramayan Archery game, and Free Form mode on GPT-TYPING is 100% free with zero registration required.</p>
+              </details>
+              <details class='seo-faq-item'>
+                <summary>Does GPT-TYPING work on mobile phones and external Bluetooth or USB keyboards?</summary>
+                <p>Yes. GPT-TYPING works smoothly across desktop computers, laptops, tablets, and smartphones using either the on-screen touch keyboard or an external Bluetooth or USB-OTG keyboard.</p>
+              </details>
+              <details class='seo-faq-item'>
+                <summary>How many languages and programming modes are supported?</summary>
+                <p>GPT-TYPING supports 123+ world languages and scripts including English, Spanish, French, German, Arabic, Hindi, Nepali, Chinese, Japanese, Korean, Russian, and developer coding modes.</p>
+              </details>
+              <details class='seo-faq-item'>
+                <summary>What typing metrics does GPT-TYPING measure?</summary>
+                <p>GPT-TYPING measures real-time Net WPM, Raw Speed, Accuracy percentage, Rhythm Consistency percentage, Time elapsed, and Error count across all practice modes.</p>
+              </details>
+            </div>
+          </section>
         </b:if>
       </b:includable>
       <b:includable id='aboutPostAuthor'>
@@ -11229,6 +11518,21 @@ body.is-app .main-content {
 
       document.body.classList.add('is-app');
       document.body.classList.remove('is-blogger-post', 'is-blogger-page');
+
+      // Dock server-rendered Homepage SEO Hub cleanly above the footer (below the typing tool)
+      var seoHub = document.getElementById('homeSeoHub');
+      var appFooterEl = document.querySelector('.app-wrapper > .app-footer');
+      if (seoHub && appFooterEl && appFooterEl.parentNode) {
+        appFooterEl.parentNode.insertBefore(seoHub, appFooterEl);
+      }
+      var browseAllBtn = document.getElementById('seoHubBrowseAll');
+      if (browseAllBtn) {
+        browseAllBtn.addEventListener('click', function(ev) {
+          ev.preventDefault();
+          switchView('blog');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
       if (window.location.hash === '#blog' || window.location.hash === '#viewBlog') {
         switchView('blog');
       } else if (window.location.hash === '#car' || window.location.hash === '#viewCar') {

@@ -1793,11 +1793,11 @@
           ]
         },
         {
-          "primary": "free minimalist typing speed test without ads or popup banners",
+          "primary": "free minimalist typing speed test with distraction free clean layout",
           "intent": "free tool",
           "secondary": [
             "clean free typing test",
-            "ad free typing test online",
+            "distraction free typing test online",
             "minimalist wpm speed test"
           ]
         },
@@ -1883,12 +1883,12 @@
           ]
         },
         {
-          "primary": "free typing test with instant downloadable pdf certificate",
-          "intent": "certificate tool",
+          "primary": "free typing test with instant wpm accuracy and consistency analytics",
+          "intent": "analytics tool",
           "secondary": [
-            "free typing certificate online",
-            "download typing score card pdf",
-            "proof of typing speed free"
+            "typing consistency score calculator",
+            "real time wpm and accuracy breakdown",
+            "free typing speed telemetry online"
           ]
         },
         {
