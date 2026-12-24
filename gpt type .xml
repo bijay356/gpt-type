@@ -6872,6 +6872,10 @@ body.is-app .main-content {
   let floatingScores = [];
   let gameScreenShake = 0;
   let gameLoopId = null;
+  let ramaReleaseTime = 0;
+  let ramaKeyPulseTime = 0;
+  let demonShotTime = 0;
+  let demonLastAimAngle = 0;
 
   const GAME_WORDS = [
     'ram', 'sita', 'arrow', 'bow', 'shri', 'speed', 'target', 'focus', 
@@ -6995,8 +6999,17 @@ body.is-app .main-content {
     }
 
     drawGameScene();
-
-    // Bind Start Button
+    if (!window._gptGameIdleRaf) {
+      const tickGameIdle = () => {
+        if (state.currentView === 'game' && !gameRunning) {
+          drawGameScene();
+          window._gptGameIdleRaf = requestAnimationFrame(tickGameIdle);
+        } else {
+          window._gptGameIdleRaf = null;
+        }
+      };
+      window._gptGameIdleRaf = requestAnimationFrame(tickGameIdle);
+    }
     const btnStart = document.getElementById('btnStartGame');
     if (btnStart) {
       btnStart.onclick = startGameBattle;
@@ -7141,6 +7154,8 @@ body.is-app .main-content {
     const yPos = 70 + Math.random() * (canvas.height - 180);
 
     const isBoss = Math.random() < 0.15 && gameScore > 300;
+    demonShotTime = Date.now();
+    demonLastAimAngle = Math.atan2(yPos - (canvas.height - 122), (canvas.width - 140) - (canvas.width - 64));
 
     demonArrows.push({
       x: canvas.width - 80,
@@ -7171,13 +7186,15 @@ body.is-app .main-content {
     if (isMatch) {
       gameCorrectKeys++;
       arrow.typed++;
+      ramaKeyPulseTime = Date.now();
       playSound('keypress');
 
       if (arrow.typed >= wordCharacters.length) {
         arrow.destroyed = true;
+        ramaReleaseTime = Date.now();
         const gCanvas = document.getElementById('gameCanvas');
-        const startX = 85;
-        const startY = gCanvas ? (gCanvas.height - 120) : 220;
+        const startX = 94;
+        const startY = gCanvas ? (gCanvas.height - 122) : 220;
         const targetX = arrow.x;
         const targetY = arrow.y;
         const dx = targetX - startX;
@@ -7530,30 +7547,69 @@ body.is-app .main-content {
       }
     }
 
-    // Ground
-    ctx.fillStyle = pal.groundMain;
+    // Distant Epic Mountain Silhouette
+    ctx.save();
+    ctx.fillStyle = pal.isLight ? 'rgba(100, 116, 139, 0.16)' : 'rgba(15, 23, 42, 0.55)';
+    ctx.beginPath();
+    ctx.moveTo(0, canvas.height - 40);
+    ctx.lineTo(95, canvas.height - 115);
+    ctx.lineTo(210, canvas.height - 72);
+    ctx.lineTo(355, canvas.height - 142);
+    ctx.lineTo(500, canvas.height - 80);
+    ctx.lineTo(655, canvas.height - 132);
+    ctx.lineTo(canvas.width, canvas.height - 76);
+    ctx.lineTo(canvas.width, canvas.height - 40);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Ground with Depth Gradient & Battle Dust Sheen
+    const groundGrad = ctx.createLinearGradient(0, canvas.height - 40, 0, canvas.height);
+    groundGrad.addColorStop(0, pal.groundTop);
+    groundGrad.addColorStop(0.18, pal.groundMain);
+    groundGrad.addColorStop(1, '#020617');
+    ctx.fillStyle = groundGrad;
     ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
     ctx.fillStyle = pal.groundTop;
-    ctx.fillRect(0, canvas.height - 40, canvas.width, 6);
+    ctx.fillRect(0, canvas.height - 40, canvas.width, 4);
 
-    // Lakshman Rekha (Safe Line)
+    // Sacred Lakshman Rekha (Glowing Energy Barrier Line)
+    const rekhaPulse = 0.65 + 0.35 * Math.sin(Date.now() * 0.006);
+    ctx.save();
+    ctx.shadowColor = pal.rekha;
+    ctx.shadowBlur = 10 * rekhaPulse;
     ctx.strokeStyle = pal.rekha;
-    ctx.lineWidth = 3;
-    ctx.setLineDash([6, 6]);
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([8, 6]);
+    ctx.lineDashOffset = -(Date.now() * 0.02) % 14;
     ctx.beginPath();
-    ctx.moveTo(130, 0);
-    ctx.lineTo(130, canvas.height - 40);
+    ctx.moveTo(132, 18);
+    ctx.lineTo(132, canvas.height - 40);
     ctx.stroke();
     ctx.setLineDash([]);
+    // Glowing base seal on the ground
+    const rekhaBase = ctx.createRadialGradient(132, canvas.height - 39, 2, 132, canvas.height - 39, 24);
+    rekhaBase.addColorStop(0, 'rgba(251, 191, 36, 0.75)');
+    rekhaBase.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    ctx.fillStyle = rekhaBase;
+    ctx.beginPath();
+    ctx.ellipse(132, canvas.height - 39, 24, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 
-    // Characters
-    let ramaAimAngle = 0;
+    // Characters (Lord Rama & Demon Rakshasa with live bow-draw, breathing, cape physics & recoil)
+    let ramaAimAngle = -0.06;
+    let ramaTypedRatio = 0;
+    let hasBossArrow = false;
     if (demonArrows.length > 0) {
       const da = demonArrows[0];
-      ramaAimAngle = Math.atan2(da.y - (canvas.height - 120), da.x - 78);
+      ramaAimAngle = Math.atan2(da.y - (canvas.height - 122), da.x - 84);
+      const wcLen = Math.max(1, getUnicodeCharacters(da.word).length);
+      ramaTypedRatio = Math.min(1, da.typed / wcLen);
+      hasBossArrow = demonArrows.some(a => a.isBoss);
     }
-    drawArcher(ctx, 60, canvas.height - 140, true, ramaAimAngle);
-    drawArcher(ctx, canvas.width - 50, canvas.height - 140, false);
+    drawArcher(ctx, 64, canvas.height - 122, true, ramaAimAngle, ramaTypedRatio, hasBossArrow);
+    drawArcher(ctx, canvas.width - 64, canvas.height - 122, false, demonLastAimAngle, 0, hasBossArrow);
 
     // Top-Right In-Game Timer & Chrome Dino Speed Indicator
     const now = (gamePaused && pauseStartTime) ? pauseStartTime : Date.now();
@@ -7590,21 +7646,45 @@ body.is-app .main-content {
     ctx.fillText(clockText, canvas.width - 22, badgeY + 5);
     ctx.restore();
 
-    // Draw Demon Arrows with Targets
+    // Draw Demon Arrows with Targets (Barbed Cursed Shafts, Feathered Fletching & Ember Aura)
     demonArrows.forEach((da) => {
-      ctx.strokeStyle = da.isBoss ? '#ef4444' : '#f87171';
-      ctx.lineWidth = da.isBoss ? 4.5 : 3;
+      ctx.save();
+      if (da.isBoss) {
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 14;
+      }
+      // Shaft
+      const shaftGrad = ctx.createLinearGradient(da.x, da.y, da.x + 46, da.y);
+      shaftGrad.addColorStop(0, da.isBoss ? '#fbbf24' : '#ef4444');
+      shaftGrad.addColorStop(0.35, da.isBoss ? '#dc2626' : '#991b1b');
+      shaftGrad.addColorStop(1, '#450a0a');
+      ctx.strokeStyle = shaftGrad;
+      ctx.lineWidth = da.isBoss ? 4.2 : 3;
       ctx.beginPath();
-      ctx.moveTo(da.x, da.y);
-      ctx.lineTo(da.x + 40, da.y);
+      ctx.moveTo(da.x + 4, da.y);
+      ctx.lineTo(da.x + 46, da.y);
       ctx.stroke();
 
-      ctx.fillStyle = da.isBoss ? '#dc2626' : '#ef4444';
+      // Barbed Demon Arrowhead
+      ctx.fillStyle = da.isBoss ? '#fde047' : '#ef4444';
       ctx.beginPath();
-      ctx.moveTo(da.x, da.y);
-      ctx.lineTo(da.x + 8, da.y - 5);
-      ctx.lineTo(da.x + 8, da.y + 5);
+      ctx.moveTo(da.x - 4, da.y);
+      ctx.lineTo(da.x + 11, da.y - (da.isBoss ? 6.5 : 5));
+      ctx.lineTo(da.x + 7, da.y);
+      ctx.lineTo(da.x + 11, da.y + (da.isBoss ? 6.5 : 5));
+      ctx.closePath();
       ctx.fill();
+
+      // Tail Fletching Feathers
+      ctx.strokeStyle = da.isBoss ? '#f97316' : '#dc2626';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(da.x + 38, da.y); ctx.lineTo(da.x + 46, da.y - 5.5);
+      ctx.moveTo(da.x + 38, da.y); ctx.lineTo(da.x + 46, da.y + 5.5);
+      ctx.moveTo(da.x + 43, da.y); ctx.lineTo(da.x + 50, da.y - 4.5);
+      ctx.moveTo(da.x + 43, da.y); ctx.lineTo(da.x + 50, da.y + 4.5);
+      ctx.stroke();
+      ctx.restore();
 
       // Word Box (Bracket) Above Demon Arrow - Perfectly Centered & Fitted for All Languages
       const word = da.word;
@@ -7776,75 +7856,742 @@ body.is-app .main-content {
     }
   }
 
-  function drawArcher(ctx, x, y, isRama, aimAngle = 0) {
+  function drawArcher(ctx, x, y, isRama, aimAngle = 0, typedRatio = 0, isBossActive = false) {
+    const now = (gamePaused && pauseStartTime) ? pauseStartTime : Date.now();
+    const t = now * 0.001;
+    const breathY = Math.sin(t * (isRama ? 2.6 : 3.2) + (isRama ? 0 : 1.7)) * 1.6;
+    const windWave1 = Math.sin(t * 5.2 + (isRama ? 0 : 2.1));
+    const windWave2 = Math.cos(t * 6.8 + (isRama ? 0.6 : 1.4));
+
     ctx.save();
     ctx.translate(x, y);
-    if (!isRama) ctx.scale(-1, 1);
 
-    // Body
-    ctx.fillStyle = isRama ? '#f59e0b' : '#991b1b';
-    ctx.fillRect(-12, 10, 24, 40);
-
-    // Legs
-    ctx.fillStyle = isRama ? '#fbbf24' : '#450a0a';
-    ctx.fillRect(-10, 50, 8, 30);
-    ctx.fillRect(2, 50, 8, 30);
-
-    // Head
-    ctx.fillStyle = '#fed7aa';
+    // Ground Contact Shadow right on the battlefield surface (y + 82 = canvas.height - 40)
+    const groundShadow = ctx.createRadialGradient(0, 82, 4, 0, 82, 34);
+    groundShadow.addColorStop(0, isRama ? 'rgba(245, 158, 11, 0.32)' : 'rgba(220, 38, 38, 0.36)');
+    groundShadow.addColorStop(0.55, 'rgba(2, 6, 23, 0.55)');
+    groundShadow.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    ctx.fillStyle = groundShadow;
     ctx.beginPath();
-    ctx.arc(0, -5, 14, 0, Math.PI * 2);
+    ctx.ellipse(0, 82, 32, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Crown / Horns
     if (isRama) {
-      ctx.fillStyle = '#eab308';
-      ctx.beginPath();
-      ctx.moveTo(-8, -16);
-      ctx.lineTo(0, -32);
-      ctx.lineTo(8, -16);
-      ctx.fill();
-    } else {
-      ctx.fillStyle = '#1e1b4b';
-      ctx.beginPath();
-      ctx.moveTo(-10, -14);
-      ctx.lineTo(-14, -28);
-      ctx.lineTo(-6, -16);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(10, -14);
-      ctx.lineTo(14, -28);
-      ctx.lineTo(6, -16);
-      ctx.fill();
-    }
+      // ================= LORD RAMA (HEROIC EPIC ARCHER) =================
+      const sinceRelease = now - ramaReleaseTime;
+      const sinceKey = now - ramaKeyPulseTime;
+      const keyPullKick = sinceKey < 140 ? Math.sin((sinceKey / 140) * Math.PI) * 3.2 : 0;
+      const isReleasing = sinceRelease < 240;
+      const stringTwang = isReleasing
+        ? Math.sin(sinceRelease * 0.09) * Math.exp(-sinceRelease * 0.015) * 7.5
+        : 0;
+      const recoilBack = isReleasing ? Math.exp(-sinceRelease * 0.016) * 4.5 : 0;
+      const drawAmount = isReleasing
+        ? 0
+        : (demonArrows.length > 0 ? (9 + typedRatio * 15 + keyPullKick) : (6 + Math.sin(t * 2.0) * 2));
 
-    // Bow (Aimable in direction of target word)
-    ctx.save();
-    ctx.translate(18, 20);
-    if (isRama && aimAngle) {
-      const clampedAngle = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, aimAngle));
+      // 1. Divine Surya Halo behind head & shoulders
+      ctx.save();
+      ctx.translate(-1, -11 + breathY);
+      const haloGrad = ctx.createRadialGradient(0, 0, 6, 0, 0, 28);
+      haloGrad.addColorStop(0, 'rgba(254, 240, 138, 0.50)');
+      haloGrad.addColorStop(0.6, 'rgba(245, 158, 11, 0.22)');
+      haloGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = haloGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 28, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.38)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(0, 0, 21, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let r = 0; r < 12; r++) {
+        const ra = t * 0.55 + (r * Math.PI / 6);
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ra) * 18, Math.sin(ra) * 18);
+        ctx.lineTo(Math.cos(ra) * 24, Math.sin(ra) * 24);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 2. Flowing Saffron-Gold Royal Angavastram (Scarf billowing in wind)
+      ctx.save();
+      ctx.translate(0, breathY);
+      const scarfGrad = ctx.createLinearGradient(-6, 4, -46, 36);
+      scarfGrad.addColorStop(0, '#f59e0b');
+      scarfGrad.addColorStop(0.6, '#ea580c');
+      scarfGrad.addColorStop(1, '#fbbf24');
+      ctx.fillStyle = scarfGrad;
+      ctx.beginPath();
+      ctx.moveTo(-6, 4);
+      ctx.bezierCurveTo(-20, 8 + windWave1 * 4, -32, 18 + windWave2 * 5, -45, 15 + windWave1 * 7);
+      ctx.lineTo(-41, 27 + windWave2 * 6);
+      ctx.bezierCurveTo(-28, 28 + windWave1 * 4, -18, 19, -5, 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. Ornate Golden Quiver (Tunira) with Feathered Arrows on Back
+      ctx.save();
+      ctx.translate(-8, 12 + breathY);
+      ctx.rotate(-0.28);
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-5, -14, 10, 32, 3);
+      else ctx.rect(-5, -14, 10, 32);
+      ctx.fill();
+      ctx.stroke();
+      // Arrow nocks sticking out of quiver
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.4;
+      [-3, 0, 3].forEach((ax, idx) => {
+        ctx.beginPath();
+        ctx.moveTo(ax, -14);
+        ctx.lineTo(ax - 1 + idx * 0.5, -23);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // 4. Alidha Warrior Stance Legs & Pleated Saffron Silk Dhoti
+      // Back leg (left)
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(-5, 42 + breathY * 0.5);
+      ctx.lineTo(-12, 62);
+      ctx.lineTo(-16, 79);
+      ctx.stroke();
+
+      // Forward planted leg (right)
+      ctx.beginPath();
+      ctx.moveTo(6, 42 + breathY * 0.5);
+      ctx.lineTo(13, 60);
+      ctx.lineTo(16, 79);
+      ctx.stroke();
+
+      // Feet & Golden Anklets
+      ctx.fillStyle = '#60a5fa';
+      ctx.beginPath();
+      ctx.ellipse(-15, 80, 6, 2.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(18, 80, 6.5, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-18, 77); ctx.lineTo(-13, 77);
+      ctx.moveTo(13, 77); ctx.lineTo(19, 77);
+      ctx.stroke();
+
+      // Pleated Royal Silk Dhoti with Zari Gold Border
+      const dhotiGrad = ctx.createLinearGradient(-14, 34, 16, 66);
+      dhotiGrad.addColorStop(0, '#f59e0b');
+      dhotiGrad.addColorStop(0.55, '#d97706');
+      dhotiGrad.addColorStop(1, '#b45309');
+      ctx.fillStyle = dhotiGrad;
+      ctx.beginPath();
+      ctx.moveTo(-11, 35 + breathY);
+      ctx.lineTo(11, 35 + breathY);
+      ctx.lineTo(16, 61);
+      ctx.lineTo(5, 63);
+      ctx.lineTo(0, 50);
+      ctx.lineTo(-5, 63);
+      ctx.lineTo(-15, 61);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Center flowing Kamarbandh waist pleat
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(-3, 36 + breathY);
+      ctx.lineTo(4, 36 + breathY);
+      ctx.lineTo(2 + windWave1 * 2, 65);
+      ctx.lineTo(-3 + windWave1 * 2, 65);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // 5. Sculpted Heroic Torso, Sacred Thread & Royal Chest Jewelry
+      ctx.save();
+      ctx.translate(0, breathY);
+      const torsoGrad = ctx.createLinearGradient(-11, 2, 12, 36);
+      torsoGrad.addColorStop(0, '#93c5fd');
+      torsoGrad.addColorStop(0.5, '#60a5fa');
+      torsoGrad.addColorStop(1, '#3b82f6');
+      ctx.fillStyle = torsoGrad;
+      ctx.beginPath();
+      ctx.moveTo(-11, 4);
+      ctx.lineTo(11, 4);
+      ctx.lineTo(9, 36);
+      ctx.lineTo(-9, 36);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sacred Yajnopavita thread & Golden Haar necklace
+      ctx.strokeStyle = 'rgba(254, 249, 195, 0.85)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-8, 5);
+      ctx.lineTo(8, 32);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(1, 7, 7.5, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+      // Ruby Kaustubha pendant
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(2, 15, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Golden Waistband (Kamarbandh)
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-10, 33, 20, 4);
+
+      // 6. Flowing Hair Locks, Sculpted Profile Head & Ornate Kirita Mukuta Crown
+      // Dark hair locks at nape
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(-11, -8);
+      ctx.quadraticCurveTo(-18, 0 + windWave1 * 2, -15, 9);
+      ctx.quadraticCurveTo(-9, 7, -6, -2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Neck & Head
+      ctx.fillStyle = '#60a5fa';
+      ctx.fillRect(-3, -2, 7, 7);
+      ctx.beginPath();
+      ctx.arc(1, -10, 10.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Focused Warrior Eye, Brow & Sacred Tilak
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(6.2, -11, 1.8, 1.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(3.5, -13.8);
+      ctx.quadraticCurveTo(6.5, -15, 9, -13.3);
+      ctx.stroke();
+      // Vaishnava Tilak on forehead
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(8.8, -16.5);
+      ctx.lineTo(8.8, -13);
+      ctx.stroke();
+      // Golden Kundala Earring
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(-2.5, -7.5, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Multi-Tiered Golden Kirita Mukuta Crown
+      const crownGrad = ctx.createLinearGradient(-9, -36, 9, -16);
+      crownGrad.addColorStop(0, '#fef08a');
+      crownGrad.addColorStop(0.5, '#f59e0b');
+      crownGrad.addColorStop(1, '#b45309');
+      ctx.fillStyle = crownGrad;
+      ctx.beginPath();
+      ctx.moveTo(-9.5, -17);
+      ctx.lineTo(9.5, -17);
+      ctx.lineTo(7, -25);
+      ctx.lineTo(4, -33);
+      ctx.lineTo(0, -39);
+      ctx.lineTo(-4, -33);
+      ctx.lineTo(-7, -25);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      // Crown center ruby gem & kalasha finial
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, -23, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(0, -40.5, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 7. Articulated Bow Arm, S-Curved Kodanda Bow, Pulled String, Nocked Arrow & Draw Arm
+      const clampedAngle = Math.max(-0.62, Math.min(0.55, aimAngle || 0));
+      ctx.save();
+      ctx.translate(4, 9 + breathY);
       ctx.rotate(clampedAngle);
+
+      // Extended Front Bow-Arm (Shoulder -> Wrist gripping Kodanda handle at x=24)
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(2, 0);
+      ctx.lineTo(24, 0);
+      ctx.stroke();
+      // Golden Keyura Armlet & Wrist Bracer
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(8, -2.5); ctx.lineTo(8, 2.5);
+      ctx.moveTo(20, -2.2); ctx.lineTo(20, 2.2);
+      ctx.stroke();
+
+      // Ornate Double-Curved Golden Kodanda Recurve Bow (centered at x=25, y=0)
+      const bowX = 25;
+      const topTipX = bowX - 5;
+      const topTipY = -36;
+      const botTipX = bowX - 5;
+      const botTipY = 36;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(251, 191, 36, 0.45)';
+      ctx.shadowBlur = 8;
+      const bowGrad = ctx.createLinearGradient(bowX - 6, -36, bowX + 8, 36);
+      bowGrad.addColorStop(0, '#fef08a');
+      bowGrad.addColorStop(0.3, '#f59e0b');
+      bowGrad.addColorStop(0.5, '#eab308');
+      bowGrad.addColorStop(0.7, '#f59e0b');
+      bowGrad.addColorStop(1, '#fef08a');
+      ctx.strokeStyle = bowGrad;
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      // Upper recurve limb
+      ctx.moveTo(bowX, 0);
+      ctx.bezierCurveTo(bowX + 9, -12, bowX + 5, -28, topTipX, topTipY);
+      // Lower recurve limb
+      ctx.moveTo(bowX, 0);
+      ctx.bezierCurveTo(bowX + 9, 12, bowX + 5, 28, botTipX, botTipY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Emerald & Gold Bow Grip
+      ctx.fillStyle = '#10b981';
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(bowX, 0, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Dynamic Bowstring (V-pulled back by drawAmount, or oscillating with stringTwang!)
+      const stringMidX = topTipX - drawAmount + stringTwang;
+      const stringMidY = 0;
+      ctx.strokeStyle = 'rgba(254, 249, 195, 0.92)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(topTipX, topTipY);
+      ctx.lineTo(stringMidX, stringMidY);
+      ctx.lineTo(botTipX, botTipY);
+      ctx.stroke();
+
+      // Glowing Nocked Brahmastra Arrow while aiming/typing!
+      if (!isReleasing && demonArrows.length > 0) {
+        const arrowTailX = stringMidX;
+        const arrowTipX = arrowTailX + 38;
+        ctx.save();
+        ctx.shadowColor = '#fbbf24';
+        ctx.shadowBlur = 6 + typedRatio * 10;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(arrowTailX, 0);
+        ctx.lineTo(arrowTipX, 0);
+        ctx.stroke();
+
+        // Glowing Golden Arrowhead
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(arrowTipX + 8, 0);
+        ctx.lineTo(arrowTipX - 4, -4.5);
+        ctx.lineTo(arrowTipX - 1.5, 0);
+        ctx.lineTo(arrowTipX - 4, 4.5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Fletching at nock
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(arrowTailX + 5, 0); ctx.lineTo(arrowTailX, -4);
+        ctx.moveTo(arrowTailX + 5, 0); ctx.lineTo(arrowTailX, 4);
+        ctx.stroke();
+        ctx.restore();
+      } else if (sinceRelease < 110) {
+        // Golden Muzzle Release Spark Burst
+        const flashAlpha = Math.max(0, 1 - sinceRelease / 110);
+        ctx.save();
+        ctx.globalAlpha = flashAlpha;
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(bowX + 6, 0, 8 * flashAlpha, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Articulated Back Draw-Arm (Shoulder -> Raised Archer Elbow -> Hand pulling string)
+      const handX = isReleasing ? (topTipX - 14 - recoilBack) : stringMidX;
+      const handY = isReleasing ? (-2 - recoilBack * 0.3) : 0;
+      const elbowX = handX - 13;
+      const elbowY = -7;
+
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 5.2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-6, 1);
+      ctx.lineTo(elbowX, elbowY);
+      ctx.lineTo(handX, handY);
+      ctx.stroke();
+
+      // Golden Armlet on Draw Arm & Draw Hand
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc((elbowX - 6) * 0.5, (elbowY + 1) * 0.5, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#93c5fd';
+      ctx.beginPath();
+      ctx.arc(handX, handY, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    } else {
+      // ================= DEMON RAKSHASA ARCHER (MENACING ANIMATED BOSS) =================
+      ctx.save();
+      ctx.scale(-1, 1); // Faces left toward Lord Rama
+
+      const sinceShot = now - demonShotTime;
+      const isFiring = sinceShot < 320;
+      const demonTwang = isFiring
+        ? Math.sin(sinceShot * 0.085) * Math.exp(-sinceShot * 0.013) * 7
+        : 0;
+      const demonCyclePull = isFiring ? 0 : (7 + (0.5 + 0.5 * Math.sin(t * 3.4)) * 11);
+
+      // 1. Dark Crimson-Obsidian Menacing Aura
+      ctx.save();
+      ctx.translate(0, 18 + breathY);
+      const auraR = isBossActive ? 46 : 36;
+      const auraGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, auraR);
+      auraGrad.addColorStop(0, isBossActive ? 'rgba(239, 68, 68, 0.42)' : 'rgba(185, 28, 28, 0.25)');
+      auraGrad.addColorStop(0.65, 'rgba(88, 28, 135, 0.14)');
+      auraGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 2. Tattered Dark-Crimson Demon War Cape Billowing in Wind
+      ctx.save();
+      ctx.translate(0, breathY);
+      const capeGrad = ctx.createLinearGradient(-6, 4, -44, 58);
+      capeGrad.addColorStop(0, '#7f1d1d');
+      capeGrad.addColorStop(0.55, '#450a0a');
+      capeGrad.addColorStop(1, '#090d16');
+      ctx.fillStyle = capeGrad;
+      ctx.beginPath();
+      ctx.moveTo(-7, 4);
+      ctx.bezierCurveTo(-24, 10 + windWave1 * 4, -36, 28 + windWave2 * 6, -44, 52 + windWave1 * 6);
+      ctx.lineTo(-32, 47 + windWave2 * 4);
+      ctx.lineTo(-27, 56 + windWave1 * 5);
+      ctx.lineTo(-17, 46);
+      ctx.lineTo(-7, 26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 3. Iron Quiver of Cursed Black-Red Arrows
+      ctx.save();
+      ctx.translate(-9, 12 + breathY);
+      ctx.rotate(-0.3);
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 1.3;
+      ctx.fillRect(-5, -14, 10, 30);
+      ctx.strokeRect(-5, -14, 10, 30);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.5;
+      [-3, 0, 3].forEach((ax) => {
+        ctx.beginPath();
+        ctx.moveTo(ax, -14);
+        ctx.lineTo(ax - 1, -23);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // 4. Heavy Armored Boots, Spiked Greaves & Battle Stance
+      ctx.strokeStyle = '#334155';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(-6, 42 + breathY * 0.5);
+      ctx.lineTo(-13, 62);
+      ctx.lineTo(-16, 79);
+      ctx.moveTo(6, 42 + breathY * 0.5);
+      ctx.lineTo(13, 61);
+      ctx.lineTo(16, 79);
+      ctx.stroke();
+
+      // Iron Sabaton Boots
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(-15, 80, 7, 3.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(18, 80, 7.5, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crimson-Iron Armored Battle Skirt (Faulds)
+      const skirtGrad = ctx.createLinearGradient(-15, 34, 15, 60);
+      skirtGrad.addColorStop(0, '#991b1b');
+      skirtGrad.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = skirtGrad;
+      ctx.beginPath();
+      ctx.moveTo(-12, 35 + breathY);
+      ctx.lineTo(12, 35 + breathY);
+      ctx.lineTo(17, 58);
+      ctx.lineTo(4, 55);
+      ctx.lineTo(0, 47);
+      ctx.lineTo(-4, 55);
+      ctx.lineTo(-16, 58);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      // 5. Broad Armored Rakshasa Chest Cuirass & Spiked Pauldron
+      ctx.save();
+      ctx.translate(0, breathY);
+      const armorGrad = ctx.createLinearGradient(-13, 2, 13, 36);
+      armorGrad.addColorStop(0, '#1e293b');
+      armorGrad.addColorStop(0.5, '#450a0a');
+      armorGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = armorGrad;
+      ctx.beginPath();
+      ctx.moveTo(-13, 3);
+      ctx.lineTo(13, 3);
+      ctx.lineTo(10, 36);
+      ctx.lineTo(-10, 36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      // Glowing Crimson Chest Core Emblem
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(1, 10);
+      ctx.lineTo(5, 16);
+      ctx.lineTo(1, 22);
+      ctx.lineTo(-3, 16);
+      ctx.closePath();
+      ctx.fill();
+
+      // Spiked Shoulder Pauldrons
+      ctx.fillStyle = '#7f1d1d';
+      ctx.strokeStyle = '#f87171';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-15, 6);
+      ctx.lineTo(-5, 1);
+      ctx.lineTo(-11, -7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 6. Fierce Rakshasa Head, Glowing Red Eye, Fang & Curved Demon Horns
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(-4, -2, 8, 7);
+      ctx.beginPath();
+      ctx.arc(1, -10, 11.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glowing Fiery Red Demon Eye
+      ctx.save();
+      ctx.shadowColor = '#ef4444';
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.ellipse(6.5, -11.5, 2.4, 1.5, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(7, -11.5, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Scowling Brow & White Demon Fang
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(3, -15);
+      ctx.lineTo(9.5, -13);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(7.5, -4.5);
+      ctx.lineTo(9.5, -0.5);
+      ctx.lineTo(10.8, -4.8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Obsidian Crown & Curved Twin Demon Horns
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-10, -17);
+      ctx.lineTo(10, -17);
+      ctx.lineTo(8, -23);
+      ctx.lineTo(0, -27);
+      ctx.lineTo(-8, -23);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Left & Right Curved Bull/Rakshasa Horns
+      ctx.fillStyle = '#1e1b4b';
+      ctx.strokeStyle = '#f87171';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-8, -20);
+      ctx.quadraticCurveTo(-18, -28, -13, -39);
+      ctx.quadraticCurveTo(-10, -29, -3, -22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(6, -20);
+      ctx.quadraticCurveTo(16, -28, 13, -38);
+      ctx.quadraticCurveTo(8, -29, 2, -22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // 7. Articulated Demon Arms & Spiked Dark-Iron Recurve War Bow
+      const demonTilt = Math.max(-0.35, Math.min(0.35, -(aimAngle || 0) * 0.25)) + Math.sin(t * 2.2) * 0.04;
+      ctx.save();
+      ctx.translate(5, 10 + breathY);
+      ctx.rotate(demonTilt);
+
+      // Front Bow Arm
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(23, 0);
+      ctx.stroke();
+
+      // Spiked Crimson-Iron War Bow
+      const bX = 24;
+      ctx.save();
+      ctx.shadowColor = 'rgba(239, 68, 68, 0.45)';
+      ctx.shadowBlur = 8;
+      ctx.strokeStyle = '#991b1b';
+      ctx.lineWidth = 4.6;
+      ctx.beginPath();
+      ctx.moveTo(bX, 0);
+      ctx.bezierCurveTo(bX + 10, -13, bX + 4, -27, bX - 5, -36);
+      ctx.moveTo(bX, 0);
+      ctx.bezierCurveTo(bX + 10, 13, bX + 4, 27, bX - 5, 36);
+      ctx.stroke();
+      // Jagged outer bow spikes
+      ctx.fillStyle = '#ef4444';
+      [[-14, 7], [0, 8], [14, 7]].forEach(([sy, sxOff]) => {
+        ctx.beginPath();
+        ctx.moveTo(bX + sxOff - 2, sy - 3);
+        ctx.lineTo(bX + sxOff + 5, sy);
+        ctx.lineTo(bX + sxOff - 2, sy + 3);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.restore();
+
+      // Demon Bowstring
+      const dMidX = (bX - 5) - demonCyclePull + demonTwang;
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(bX - 5, -36);
+      ctx.lineTo(dMidX, 0);
+      ctx.lineTo(bX - 5, 36);
+      ctx.stroke();
+
+      // Cursed Red Arrow Being Drawn (or Dark-Fire Muzzle Burst right on launch!)
+      if (!isFiring) {
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(dMidX, 0);
+        ctx.lineTo(dMidX + 35, 0);
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(dMidX + 42, 0);
+        ctx.lineTo(dMidX + 32, -4.5);
+        ctx.lineTo(dMidX + 32, 4.5);
+        ctx.closePath();
+        ctx.fill();
+      } else if (sinceShot < 160) {
+        const fA = Math.max(0, 1 - sinceShot / 160);
+        ctx.save();
+        ctx.globalAlpha = fA;
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(bX + 6, 0, 10 * fA, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Demon Back Draw Arm
+      const dHandX = isFiring ? (bX - 18) : dMidX;
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 5.6;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-6, 1);
+      ctx.lineTo(dHandX - 12, -7);
+      ctx.lineTo(dHandX, 0);
+      ctx.stroke();
+
+      ctx.restore();
+      ctx.restore();
     }
-    ctx.strokeStyle = isRama ? '#ca8a04' : '#7f1d1d';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(0, 0, 32, -Math.PI / 2.4, Math.PI / 2.4);
-    ctx.stroke();
-
-    // Bowstring
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(-Math.PI / 2.4) * 32, Math.sin(-Math.PI / 2.4) * 32);
-    ctx.lineTo(Math.cos(Math.PI / 2.4) * 32, Math.sin(Math.PI / 2.4) * 32);
-    ctx.stroke();
-    ctx.restore();
 
     ctx.restore();
-    ctx.font = 'bold 13px sans-serif';
-    ctx.fillStyle = isRama ? '#fbbf24' : '#f87171';
+
+    // Clean Hero / Boss Nameplate Pill on Ground Strip
+    ctx.save();
+    ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(isRama ? 'Prince Rama' : 'Demon Archer', x, y + 95);
+    ctx.fillStyle = isRama ? '#fbbf24' : (isBossActive ? '#ef4444' : '#f87171');
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+    ctx.shadowBlur = 4;
+    ctx.fillText(isRama ? '🏹 Lord Rama' : (isBossActive ? '🔥 Ravana Boss' : '👹 Rakshasa Archer'), x, y + 101);
+    ctx.restore();
   }
 // 10B. TURBO GRAND PRIX CAR RACING TYPING GAME ENGINE
   // ==========================================================================
@@ -8964,138 +9711,386 @@ body.is-app .main-content {
     drawCourseMiniMap(ctx, 95, 88, 56);
   }
   function drawPlayerSupercar(ctx, cx, cy, speed) {
-    ctx.save();
-    ctx.translate(cx, cy);
+    const now = Date.now();
+    const steerNorm = Math.max(-1, Math.min(1, roadCurve / 160));
+    const turnLean = steerNorm * 0.048;
+    const perspX = steerNorm * 3.2; // Subtle 3D chassis yaw into highway curves
+    const accelDelta = carTargetSpeed - speed;
+    const isBraking = (accelDelta < -6 && speed > 8);
+    const pitchY = Math.max(-2.5, Math.min(2.8, accelDelta * 0.08)); // Squat on accel, nose-dive on brake
+    const treadScroll = (roadScroll * 0.45) % 8;
+    const isNitroHigh = carNitro >= 65;
 
-    // Subtle chassis turn lean into curve
-    const turnLean = (roadCurve / 160) * 0.04;
+    ctx.save();
+    ctx.translate(cx + perspX * 0.4, cy + pitchY * 0.4);
     ctx.rotate(turnLean);
 
-    // Deep Underbody Shadow
-    const shadowGrad = ctx.createRadialGradient(0, 22, 15, 0, 22, 85);
-    shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.9)');
+    // 1. Multi-Layer Underbody Ambient Occlusion Shadow & Asphalt Taillight Reflection
+    const shadowGrad = ctx.createRadialGradient(0, 20, 12, 0, 24, 90);
+    shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.94)');
+    shadowGrad.addColorStop(0.62, 'rgba(2, 6, 23, 0.58)');
     shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = shadowGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 26, 76, 26, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 24, 80, 29, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Wide Racing Tires (Rear & Front)
+    // Glowing Red Taillight / Cyan Nitro Reflection on Asphalt Behind Bumper
+    const rearGlowGrad = ctx.createRadialGradient(0, 44, 4, 0, 50, 66);
+    if (isNitroHigh && speed > 45) {
+      rearGlowGrad.addColorStop(0, 'rgba(56, 189, 248, 0.42)');
+      rearGlowGrad.addColorStop(0.5, 'rgba(239, 68, 68, 0.22)');
+      rearGlowGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    } else {
+      rearGlowGrad.addColorStop(0, isBraking ? 'rgba(239, 68, 68, 0.62)' : 'rgba(239, 68, 68, 0.28)');
+      rearGlowGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    }
+    ctx.fillStyle = rearGlowGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 47, 58, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Helper to Draw Realistic 3D Rolling Michelin GT3 Tires with Scrolling Treads
+    function drawRollingTire(tx, ty, tw, th, steerAng, isRear) {
+      ctx.save();
+      ctx.translate(tx, ty);
+      if (steerAng) ctx.rotate(steerAng);
+
+      // Rubber carcass gradient
+      const tireGrad = ctx.createLinearGradient(-tw / 2, 0, tw / 2, 0);
+      tireGrad.addColorStop(0, '#05080f');
+      tireGrad.addColorStop(0.28, '#1e293b');
+      tireGrad.addColorStop(0.72, '#0f172a');
+      tireGrad.addColorStop(1, '#030712');
+      ctx.fillStyle = tireGrad;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-tw / 2, -th / 2, tw, th, 4);
+      else ctx.rect(-tw / 2, -th / 2, tw, th);
+      ctx.fill();
+
+      // Animated Scrolling Tire Tread Grooves (visibly spins with road speed!)
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.52)';
+      ctx.lineWidth = 1.2;
+      for (let g = -th / 2 + (treadScroll % 6); g < th / 2 - 2; g += 6) {
+        ctx.beginPath();
+        ctx.moveTo(-tw / 2 + 2, g);
+        ctx.lineTo(tw / 2 - 2, g);
+        ctx.stroke();
+      }
+      // Center water-channel groove
+      ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -th / 2 + 1);
+      ctx.lineTo(0, th / 2 - 1);
+      ctx.stroke();
+
+      // Glowing Ceramic Brake Rotor & Red Brembo Caliper Glimpse on Inner Edge
+      const innerX = tx < 0 ? (tw / 2 - 2.5) : (-tw / 2 + 0.5);
+      ctx.fillStyle = isBraking ? '#fb923c' : '#ef4444';
+      ctx.fillRect(innerX, -th * 0.24, 2.5, isRear ? 14 : 10);
+      ctx.restore();
+    }
+
+    // Front Steerable Wheels & Wide Rear Drive Wheels
+    const frontSteer = steerNorm * 0.17;
+    drawRollingTire(-51 + perspX * 0.3, -34, 14, 25, frontSteer, false);
+    drawRollingTire(51 + perspX * 0.3, -34, 14, 25, frontSteer, false);
+    drawRollingTire(-57, 16, 18, 33, 0, true);
+    drawRollingTire(57, 16, 18, 33, 0, true);
+
+    // 3. Carbon-Fiber Side Skirts & Front Splitter Lip
     ctx.fillStyle = '#090d16';
-    ctx.fillRect(-64, 4, 16, 32);
-    ctx.fillRect(48, 4, 16, 32);
-    ctx.fillRect(-58, -44, 13, 24);
-    ctx.fillRect(45, -44, 13, 24);
+    ctx.beginPath();
+    ctx.moveTo(-42, -57);
+    ctx.quadraticCurveTo(0, -65, 42, -57);
+    ctx.lineTo(54, -26);
+    ctx.lineTo(61, 14);
+    ctx.lineTo(-61, 14);
+    ctx.lineTo(-54, -26);
+    ctx.closePath();
+    ctx.fill();
 
-    // Red Brembo Brake Calipers
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(-53, 10, 4, 18);
-    ctx.fillRect(49, 10, 4, 18);
+    // 4. Aerodynamic Wing Side Mirrors on Carbon Stalks
+    [-1, 1].forEach((dir) => {
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(dir * 34, -22);
+      ctx.lineTo(dir * 48, -25);
+      ctx.lineTo(dir * 47, -20);
+      ctx.lineTo(dir * 35, -18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.ellipse(dir * 49, -23, 5.5, 2.6, dir * -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
 
-    // Aerodynamic Wide Body Shell
-    const bodyGrad = ctx.createLinearGradient(-55, 0, 55, 0);
-    bodyGrad.addColorStop(0, '#7f1d1d');
-    bodyGrad.addColorStop(0.18, '#dc2626');
-    bodyGrad.addColorStop(0.5, '#f87171');
-    bodyGrad.addColorStop(0.82, '#dc2626');
-    bodyGrad.addColorStop(1, '#7f1d1d');
+    // 5. Sculpted 3D Metallic Crimson-Scarlet GT Supercar Body Shell
+    const bodyGrad = ctx.createLinearGradient(-60 + perspX, -10, 60 + perspX, 10);
+    bodyGrad.addColorStop(0, '#450a0a');
+    bodyGrad.addColorStop(0.14, '#991b1b');
+    bodyGrad.addColorStop(0.32, '#ef4444');
+    bodyGrad.addColorStop(0.5, '#dc2626');
+    bodyGrad.addColorStop(0.68, '#ef4444');
+    bodyGrad.addColorStop(0.86, '#991b1b');
+    bodyGrad.addColorStop(1, '#450a0a');
     ctx.fillStyle = bodyGrad;
 
     ctx.beginPath();
-    ctx.moveTo(-38, -58);
-    ctx.quadraticCurveTo(0, -66, 38, -58);
-    ctx.lineTo(50, -34);
-    ctx.lineTo(56, 5);
-    ctx.lineTo(60, 30);
-    ctx.quadraticCurveTo(42, 36, 0, 36);
-    ctx.quadraticCurveTo(-42, 36, -60, 30);
-    ctx.lineTo(-56, 5);
-    ctx.lineTo(-50, -34);
+    // Sculpted Front Nose & Hood
+    ctx.moveTo(-36, -56);
+    ctx.quadraticCurveTo(0, -64, 36, -56);
+    // Flared Front Fenders
+    ctx.bezierCurveTo(49, -48, 52, -34, 48, -20);
+    // Pinched Aerodynamic Door Waist -> Wide Muscular Rear Haunches!
+    ctx.bezierCurveTo(45, -10, 58, 0, 60, 26);
+    ctx.quadraticCurveTo(58, 35, 44, 36);
+    ctx.quadraticCurveTo(0, 39, -44, 36);
+    ctx.quadraticCurveTo(-58, 35, -60, 26);
+    ctx.bezierCurveTo(-58, 0, -45, -10, -48, -20);
+    ctx.bezierCurveTo(-52, -34, -49, -48, -36, -56);
     ctx.closePath();
     ctx.fill();
 
-    // Wide Rear Diffuser Fins
-    ctx.fillStyle = '#020617';
+    // 3D Clearcoat Specular Paint Highlights on Rear Haunches & Front Fender Creases
+    ctx.save();
+    ctx.strokeStyle = 'rgba(254, 202, 202, 0.42)';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    // Left & Right muscular rear fender highlights
     ctx.beginPath();
-    ctx.moveTo(-36, 35); ctx.lineTo(-34, 42); ctx.lineTo(-28, 42); ctx.lineTo(-28, 35);
-    ctx.moveTo(-8, 36); ctx.lineTo(-6, 42); ctx.lineTo(6, 42); ctx.lineTo(8, 36);
-    ctx.moveTo(28, 35); ctx.lineTo(28, 42); ctx.lineTo(34, 42); ctx.lineTo(36, 35);
-    ctx.fill();
+    ctx.moveTo(-43, -16);
+    ctx.bezierCurveTo(-52, 0, -54, 16, -48, 29);
+    ctx.moveTo(43, -16);
+    ctx.bezierCurveTo(52, 0, 54, 16, 48, 29);
+    ctx.stroke();
 
-    // Carbon Fiber Hood & Roof Accents
+    // Hood Aero Twin Creases & NACA Intake Vent
+    ctx.strokeStyle = 'rgba(69, 10, 10, 0.65)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-18, -56); ctx.lineTo(-24, -30);
+    ctx.moveTo(18, -56); ctx.lineTo(24, -30);
+    ctx.stroke();
     ctx.fillStyle = '#090d16';
     ctx.beginPath();
-    ctx.moveTo(-30, -28);
-    ctx.quadraticCurveTo(0, -34, 30, -28);
-    ctx.lineTo(36, 12);
-    ctx.quadraticCurveTo(0, 16, -36, 12);
+    ctx.moveTo(-12, -46); ctx.lineTo(12, -46); ctx.lineTo(9, -39); ctx.lineTo(-9, -39);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 6. Fastback Tinted Glass Canopy, Roof Scoop & Mid-Engine V10 Louvered Bay
+    ctx.fillStyle = '#060a12';
+    ctx.beginPath();
+    ctx.moveTo(-29, -28);
+    ctx.quadraticCurveTo(0, -35, 29, -28);
+    ctx.lineTo(35, -2);
+    ctx.lineTo(24, 22);
+    ctx.lineTo(-24, 22);
+    ctx.lineTo(-35, -2);
     ctx.closePath();
     ctx.fill();
 
-    // Glass Windshield & Roof Tint
-    const glassGrad = ctx.createLinearGradient(0, -28, 0, 12);
-    glassGrad.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
-    glassGrad.addColorStop(1, 'rgba(15, 23, 42, 0.85)');
+    // Glossy Windshield & Roof Horizon Specular Reflection
+    const glassGrad = ctx.createLinearGradient(-24 + perspX, -30, 22 + perspX, 4);
+    glassGrad.addColorStop(0, 'rgba(125, 211, 252, 0.62)');
+    glassGrad.addColorStop(0.35, 'rgba(56, 189, 248, 0.25)');
+    glassGrad.addColorStop(0.7, 'rgba(15, 23, 42, 0.88)');
+    glassGrad.addColorStop(1, 'rgba(2, 6, 23, 0.95)');
     ctx.fillStyle = glassGrad;
     ctx.beginPath();
-    ctx.moveTo(-26, -24);
-    ctx.lineTo(26, -24);
-    ctx.lineTo(32, 8);
-    ctx.lineTo(-32, 8);
+    ctx.moveTo(-25, -25);
+    ctx.quadraticCurveTo(0, -31, 25, -25);
+    ctx.lineTo(30, -4);
+    ctx.quadraticCurveTo(0, -1, -30, -4);
     ctx.closePath();
     ctx.fill();
 
-    // Carbon Fiber Rear Wing / Spoiler
-    ctx.fillStyle = '#020617';
-    ctx.fillRect(-62, 26, 124, 8);
-    ctx.fillStyle = '#64748b';
-    ctx.fillRect(-32, 19, 6, 9);
-    ctx.fillRect(26, 19, 6, 9);
+    //Diagonal glass glare streak
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(-18, -26);
+    ctx.lineTo(-6, -27);
+    ctx.lineTo(10, -4);
+    ctx.lineTo(-2, -4);
+    ctx.closePath();
+    ctx.fill();
 
-    // LED Taillight Strip (Glowing Red)
+    // Mid-Engine Bay Glass Window & Carbon Cooling Louvers (with subtle warm V10 glow!)
+    if (speed > 30) {
+      ctx.fillStyle = isNitroHigh ? 'rgba(56, 189, 248, 0.24)' : 'rgba(249, 115, 22, 0.22)';
+      ctx.fillRect(-13, 1, 26, 17);
+    }
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2.2;
+    for (let lv = 3; lv <= 18; lv += 4.5) {
+      ctx.beginPath();
+      ctx.moveTo(-17, lv);
+      ctx.lineTo(17, lv);
+      ctx.stroke();
+    }
+    // Flying-Buttress C-Pillars in Body Paint
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-31, -3); ctx.lineTo(-22, 22);
+    ctx.moveTo(31, -3); ctx.lineTo(22, 22);
+    ctx.stroke();
+
+    // 7. Recessed Rear Carbon Fascia & 5-Strake Venturi Aero Diffuser
+    ctx.fillStyle = '#04070e';
+    ctx.beginPath();
+    ctx.moveTo(-54, 29);
+    ctx.quadraticCurveTo(0, 32, 54, 29);
+    ctx.lineTo(50, 39);
+    ctx.quadraticCurveTo(0, 42, -50, 39);
+    ctx.closePath();
+    ctx.fill();
+
+    // Diffuser Vertical Aero Strakes
+    ctx.fillStyle = '#1e293b';
+    [-38, -26, -9, 9, 26, 38].forEach((fx) => {
+      ctx.fillRect(fx - 1.5, 34, 3, 9);
+    });
+
+    // Central F1 Rain / Harvest LED Blinking Light
+    const f1Pulse = isBraking ? 1 : (0.45 + 0.55 * Math.sin(now * 0.014));
+    ctx.save();
+    ctx.globalAlpha = f1Pulse;
     ctx.shadowColor = '#ef4444';
-    ctx.shadowBlur = 14;
-    ctx.fillStyle = '#f87171';
-    ctx.fillRect(-52, 31, 26, 4);
-    ctx.fillRect(26, 31, 26, 4);
-    ctx.shadowBlur = 0;
+    ctx.shadowBlur = isBraking ? 14 : 6;
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-3.5, 35.5, 7, 4.5);
+    ctx.restore();
 
-    // Headlight Projector Lenses (Front)
+    // 8. Sculpted Full-Width 3D Neon LED Taillight Blade (Flares Bright on Braking!)
+    ctx.save();
+    ctx.shadowColor = '#ef4444';
+    ctx.shadowBlur = isBraking ? 24 : 14;
+    ctx.strokeStyle = isBraking ? '#fecaca' : '#f87171';
+    ctx.lineWidth = isBraking ? 4.4 : 3.2;
+    ctx.lineCap = 'round';
+    // Left & Right signature GT LED blades + center lightbar
+    ctx.beginPath();
+    ctx.moveTo(-54, 29.5);
+    ctx.quadraticCurveTo(-34, 32.5, -12, 31.5);
+    ctx.moveTo(12, 31.5);
+    ctx.quadraticCurveTo(34, 32.5, 54, 29.5);
+    ctx.stroke();
+
+    ctx.strokeStyle = isBraking ? '#ffffff' : 'rgba(239, 68, 68, 0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-12, 31.5);
+    ctx.lineTo(12, 31.5);
+    ctx.stroke();
+    ctx.restore();
+
+    // 9. Swan-Neck GT3 Carbon-Fiber Rear Wing & Endplates
+    // Machined swan-neck pylons
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(-25, 16, 4.5, 11);
+    ctx.fillRect(20.5, 16, 4.5, 11);
+    // Curved 3D Carbon Wing Element
+    const wingGrad = ctx.createLinearGradient(0, 21, 0, 29);
+    wingGrad.addColorStop(0, '#1e293b');
+    wingGrad.addColorStop(0.5, '#090d16');
+    wingGrad.addColorStop(1, '#020617');
+    ctx.fillStyle = wingGrad;
+    ctx.beginPath();
+    ctx.moveTo(-64, 22);
+    ctx.quadraticCurveTo(0, 25, 64, 22);
+    ctx.lineTo(63, 29);
+    ctx.quadraticCurveTo(0, 32, -63, 29);
+    ctx.closePath();
+    ctx.fill();
+    // Specular carbon leading-edge highlight
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-62, 22.8);
+    ctx.quadraticCurveTo(0, 25.8, 62, 22.8);
+    ctx.stroke();
+    // Crimson Wing Endplates
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(-65.5, 20.5, 3.5, 10.5);
+    ctx.fillRect(62, 20.5, 3.5, 10.5);
+
+    // 10. Front Bi-LED Projector Headlights
+    ctx.save();
     ctx.shadowColor = '#fef08a';
     ctx.shadowBlur = 10;
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(-44, -54, 8, 4);
-    ctx.fillRect(36, -54, 8, 4);
-    ctx.shadowBlur = 0;
-
-    // Twin Chrome Exhaust Tips
-    ctx.fillStyle = '#334155';
+    ctx.fillStyle = '#fef9c3';
     ctx.beginPath();
-    ctx.arc(-18, 36, 5.5, 0, Math.PI * 2);
-    ctx.arc(18, 36, 5.5, 0, Math.PI * 2);
+    ctx.moveTo(-43, -51); ctx.lineTo(-34, -54); ctx.lineTo(-35, -50); ctx.closePath();
+    ctx.moveTo(43, -51); ctx.lineTo(34, -54); ctx.lineTo(35, -50); ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(-18, 36, 3.5, 0, Math.PI * 2);
-    ctx.arc(18, 36, 3.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.restore();
 
-    // Exhaust Fire when Speed > 40
-    if (speed > 40) {
-      const fLen = 14 + (speed / 12) + (carNitro > 50 ? 18 : 0);
-      const fireGrad = ctx.createLinearGradient(0, 36, 0, 36 + fLen);
-      fireGrad.addColorStop(0, '#ffffff');
-      fireGrad.addColorStop(0.3, carNitro > 50 ? '#38bdf8' : '#f59e0b');
-      fireGrad.addColorStop(1, carNitro > 50 ? 'rgba(236, 72, 153, 0)' : 'rgba(239, 68, 68, 0)');
-      ctx.fillStyle = fireGrad;
-
+    // 11. Twin Burnt-Titanium Exhaust Pipes & Multi-Layer Supersonic Afterburners
+    [-17, 17].forEach((ex) => {
+      ctx.fillStyle = '#475569';
       ctx.beginPath();
-      ctx.moveTo(-22, 36); ctx.lineTo(-14, 36); ctx.lineTo(-18, 36 + fLen);
-      ctx.closePath(); ctx.fill();
-
+      ctx.arc(ex, 37, 5.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = isNitroHigh ? '#38bdf8' : '#f59e0b';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#090d16';
       ctx.beginPath();
-      ctx.moveTo(14, 36); ctx.lineTo(22, 36); ctx.lineTo(18, 36 + fLen);
-      ctx.closePath(); ctx.fill();
+      ctx.arc(ex, 37, 3.7, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Dynamic Flickering Twin Exhaust Afterburner Cones + Shock Diamonds
+    if (speed > 32) {
+      const flicker = 0.82 + 0.36 * Math.sin(now * 0.045);
+      const baseLen = (12 + (speed / 9) + (isNitroHigh ? 20 : 0)) * flicker;
+      [-17, 17].forEach((ex, idx) => {
+        const fLen = baseLen * (idx === 0 ? 1 : (0.9 + 0.2 * Math.cos(now * 0.05)));
+        const fireGrad = ctx.createLinearGradient(ex, 37, ex, 37 + fLen);
+        fireGrad.addColorStop(0, '#ffffff');
+        fireGrad.addColorStop(0.28, isNitroHigh ? '#38bdf8' : '#fde047');
+        fireGrad.addColorStop(0.65, isNitroHigh ? '#818cf8' : '#f97316');
+        fireGrad.addColorStop(1, isNitroHigh ? 'rgba(168, 85, 247, 0)' : 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = fireGrad;
+        ctx.beginPath();
+        ctx.moveTo(ex - 4.5, 37);
+        ctx.quadraticCurveTo(ex, 37 + fLen * 0.6, ex, 37 + fLen);
+        ctx.quadraticCurveTo(ex, 37 + fLen * 0.6, ex + 4.5, 37);
+        ctx.closePath();
+        ctx.fill();
+
+        // Inner white-hot shock diamond core
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.beginPath();
+        ctx.moveTo(ex - 2, 37);
+        ctx.lineTo(ex, 37 + fLen * 0.42);
+        ctx.lineTo(ex + 2, 37);
+        ctx.closePath();
+        ctx.fill();
+      });
+    }
+
+    // 12. Subtle High-Speed Aerodynamic Wingtip Slipstream Streaks (> 105 km/h)
+    if (speed > 105) {
+      const aeroAlpha = Math.min(0.38, (speed - 105) / 280);
+      const streakLen = 22 + (speed - 105) * 0.35;
+      ctx.save();
+      ctx.strokeStyle = isNitroHigh ? `rgba(56, 189, 248, ${aeroAlpha})` : `rgba(248, 250, 252, ${aeroAlpha})`;
+      ctx.lineWidth = 1.4;
+      [-63.5, 63.5].forEach((wx) => {
+        const wave = Math.sin(now * 0.03 + wx) * 2;
+        ctx.beginPath();
+        ctx.moveTo(wx, 28);
+        ctx.quadraticCurveTo(wx + wave, 28 + streakLen * 0.5, wx * 1.04, 28 + streakLen);
+        ctx.stroke();
+      });
+      ctx.restore();
     }
 
     ctx.restore();
@@ -9630,6 +10625,17 @@ body.is-app .main-content {
 
     bindCarHudControls();
     drawCarScene();
+    if (!window._gptCarIdleRaf) {
+      const tickCarIdle = () => {
+        if (state.currentView === 'car' && !carRunning) {
+          drawCarScene();
+          window._gptCarIdleRaf = requestAnimationFrame(tickCarIdle);
+        } else {
+          window._gptCarIdleRaf = null;
+        }
+      };
+      window._gptCarIdleRaf = requestAnimationFrame(tickCarIdle);
+    }
   }
 
   function bindCarModalPills() {
