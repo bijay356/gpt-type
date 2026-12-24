@@ -3458,10 +3458,53 @@ body.is-app .main-content {
     return palettes[t] || palettes.dark;
   }
 
+  function pauseSpeedtest() {
+    const sp = state.speedtest;
+    if (!sp || sp.status !== 'running') return;
+    if (sp.timer) {
+      clearInterval(sp.timer);
+      sp.timer = null;
+    }
+    sp.status = 'paused';
+    const timerEl = document.getElementById('stLiveTimer');
+    if (timerEl && !timerEl.textContent.startsWith('⏸')) {
+      timerEl.dataset.rawClock = timerEl.textContent;
+      timerEl.textContent = '⏸ ' + timerEl.textContent;
+    }
+  }
+
+  function pauseAllActiveModes(exceptView) {
+    if (exceptView !== 'speedtest' && state.speedtest && state.speedtest.status === 'running') {
+      pauseSpeedtest();
+    }
+    if (exceptView !== 'classic' && state.classic && state.classic.timer) {
+      clearInterval(state.classic.timer);
+      state.classic.timer = null;
+      state.classic.paused = true;
+    }
+    if (exceptView !== 'game' && typeof gameRunning !== 'undefined' && gameRunning && !gamePaused) {
+      toggleGamePause();
+    }
+    if (exceptView !== 'car' && typeof carRunning !== 'undefined' && carRunning && !carPaused && !carFinished) {
+      carPaused = true;
+      stopCarEngineAudio();
+      try { drawCarScene(); } catch (e) {}
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      pauseAllActiveModes(null);
+    }
+  });
+
   function switchView(viewName) {
     if (window.location.pathname.startsWith('/p/') || (window.location.pathname !== '/' && !window.location.pathname.endsWith('/index.html') && !window.location.pathname.endsWith('.html'))) {
       window.location.href = (viewName === 'speedtest' ? '/' : '/#' + viewName);
       return;
+    }
+    if (state.currentView !== viewName) {
+      pauseAllActiveModes(viewName);
     }
     state.currentView = viewName;
     document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active'));
@@ -3498,9 +3541,17 @@ body.is-app .main-content {
     } else if (viewName === 'classic') {
       setTimeout(focusClassicInput, 100);
     } else if (viewName === 'game') {
-      initRamayanGame();
+      if (typeof gameRunning !== 'undefined' && gameRunning) {
+        drawGameScene();
+      } else {
+        initRamayanGame();
+      }
     } else if (viewName === 'car') {
-      initCarGame();
+      if (typeof carRunning !== 'undefined' && carRunning && !carFinished) {
+        drawCarScene();
+      } else {
+        initCarGame();
+      }
     } else if (viewName === 'blog') {
       loadBlogPosts();
     }
@@ -3665,6 +3716,7 @@ body.is-app .main-content {
       (ch) => {
         if (state.speedtest.status === 'finished') return;
         if (state.speedtest.status === 'ready') startSpeedtest();
+        else if (state.speedtest.status === 'paused') resumeSpeedtest();
         if (ch === ' ' || ch === '\u00A0') {
           handleSpace();
         } else {
@@ -4191,16 +4243,9 @@ body.is-app .main-content {
     if (wrapper) wrapper.scrollTop = 0;
   }
 
-  function startSpeedtest() {
+  function startSpeedtestTimerLoop() {
     const sp = state.speedtest;
-    sp.status = 'running';
-    sp.lastWordsSet = [...sp.words];
-    sp.wpmTimeline = [];
-    sp.rawWpmTimeline = [];
-    sp.errorTimeline = [];
-    sp.secondErrors = 0;
-    initAudio();
-
+    if (sp.timer) clearInterval(sp.timer);
     sp.timer = setInterval(() => {
       sp.elapsedSeconds++;
 
@@ -4248,6 +4293,30 @@ body.is-app .main-content {
 
       updateLiveMetrics();
     }, 1000);
+  }
+
+  function resumeSpeedtest() {
+    const sp = state.speedtest;
+    if (!sp || sp.status !== 'paused') return;
+    sp.status = 'running';
+    initAudio();
+    const timerEl = document.getElementById('stLiveTimer');
+    if (timerEl && timerEl.textContent.startsWith('⏸')) {
+      timerEl.textContent = timerEl.dataset.rawClock || timerEl.textContent.replace(/^⏸\s*/, '');
+    }
+    startSpeedtestTimerLoop();
+  }
+
+  function startSpeedtest() {
+    const sp = state.speedtest;
+    sp.status = 'running';
+    sp.lastWordsSet = [...sp.words];
+    sp.wpmTimeline = [];
+    sp.rawWpmTimeline = [];
+    sp.errorTimeline = [];
+    sp.secondErrors = 0;
+    initAudio();
+    startSpeedtestTimerLoop();
   }
 
   function calcCadenceConsistency(timestamps) {
@@ -4328,6 +4397,7 @@ body.is-app .main-content {
       recordHardwareKeydown('speedtest', ' ');
       if (state.speedtest.status === 'finished') return;
       if (state.speedtest.status === 'ready') startSpeedtest();
+      else if (state.speedtest.status === 'paused') resumeSpeedtest();
       handleSpace();
       return;
     }
@@ -4341,6 +4411,8 @@ body.is-app .main-content {
       if (state.speedtest.status === 'finished') return;
       if (state.speedtest.status === 'ready') {
         startSpeedtest();
+      } else if (state.speedtest.status === 'paused') {
+        resumeSpeedtest();
       }
       processSpeedtestChar(e.key);
       return;
@@ -4584,6 +4656,8 @@ body.is-app .main-content {
     if (!val) return;
     if (sp.status === 'ready') {
       startSpeedtest();
+    } else if (sp.status === 'paused') {
+      resumeSpeedtest();
     }
 
     // Process each character sequentially (essential for mobile touch keyboards & IMEs)
@@ -6421,6 +6495,9 @@ body.is-app .main-content {
 
     if (!cl.startTime) {
       cl.startTime = Date.now();
+    }
+    if (!cl.timer) {
+      cl.paused = false;
       cl.timer = setInterval(() => {
         cl.elapsedSeconds++;
         const statTime = document.getElementById('statTime');
@@ -8875,7 +8952,20 @@ body.is-app .main-content {
       }
       return;
     }
-    if (carPaused || carFinished) return;
+    if (carFinished) return;
+    if (carPaused) {
+      if (!['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'CapsLock'].includes(key)) {
+        carPaused = false;
+        carLastFrameTime = performance.now();
+        if (carAudioActive) updateCarEngineAudio();
+        if (key === ' ' || key === 'Space') {
+          drawCarScene();
+          return;
+        }
+      } else {
+        return;
+      }
+    }
 
     const carLang = state.car.activeLang || state.speedtest.activeLang || DEFAULT_LANGUAGE;
     const currentWord = carWords[carWordIndex] || '';
@@ -9107,14 +9197,15 @@ body.is-app .main-content {
     const ms = getCarCourseMilestones(boundaryKm);
 
     const pal = getCanvasThemePalette();
-    // Smooth 3-Stage World Progression across the ENTIRE race level (zero rapid flashing!):
-    // Stage 1 (0% - 33.3%): City Expressway
-    // Stage 2 (33.3% - 66.6%): Desert Highway
-    // Stage 3 (66.6% - 100%): Ocean Bridge Finale
-    // (In Endless mode: 1.0 km per calm stage -> 3.0 km full cycle)
+    // Smooth 4-Stage World Progression across the ENTIRE race level (zero rapid flashing!):
+    // Stage 1 (0% - 25%): City Expressway
+    // Stage 2 (25% - 50%): Desert Highway
+    // Stage 3 (50% - 75%): Ocean Bridge
+    // Stage 4 (75% - 100%): Cosmic Galaxy Road (Sun, Moon, Twinkling Stars, Ringed & Glowing Planets!)
+    // (In Endless mode: 1.0 km per calm stage -> 4.0 km full cycle)
     const stageProgress = (boundaryKm > 0)
       ? Math.min(0.9999, Math.max(0, carDistanceKm / boundaryKm))
-      : ((carDistanceKm % 3.0) / 3.0);
+      : ((carDistanceKm % 4.0) / 4.0);
 
     function lerpHex(hexA, hexB, f) {
       f = Math.max(0, Math.min(1, f));
@@ -9127,20 +9218,23 @@ body.is-app .main-content {
       return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
     }
 
-    const transSpan = 0.055; // Smooth gentle cross-fade across ~5.5% of race
-    const desertMix = (stageProgress <= 0.333) ? 0 : (stageProgress < 0.333 + transSpan ? (stageProgress - 0.333) / transSpan : 1);
-    const oceanMix  = (stageProgress <= 0.666) ? 0 : (stageProgress < 0.666 + transSpan ? (stageProgress - 0.666) / transSpan : 1);
+    const transSpan = 0.045; // Smooth gentle cross-fade across ~4.5% of race
+    const desertMix = (stageProgress <= 0.25) ? 0 : (stageProgress < 0.25 + transSpan ? (stageProgress - 0.25) / transSpan : 1);
+    const oceanMix  = (stageProgress <= 0.50) ? 0 : (stageProgress < 0.50 + transSpan ? (stageProgress - 0.50) / transSpan : 1);
+    const galaxyMix = (stageProgress <= 0.75) ? 0 : (stageProgress < 0.75 + transSpan ? (stageProgress - 0.75) / transSpan : 1);
 
-    const isCity = (stageProgress < 0.333 + transSpan);
-    const isDesert = (stageProgress >= 0.333 && stageProgress < 0.666 + transSpan);
-    const isBridge = (stageProgress >= 0.666);
-    const isTunnel = false; // Kept strictly to 3 calm, distraction-free stages per level
-
-    const cityAlpha = Math.max(0, Math.min(1, 1 - desertMix));
+    const cityAlpha   = Math.max(0, Math.min(1, 1 - desertMix));
     const desertAlpha = Math.max(0, Math.min(1, desertMix * (1 - oceanMix)));
-    const bridgeAlpha = Math.max(0, Math.min(1, oceanMix));
+    const bridgeAlpha = Math.max(0, Math.min(1, oceanMix * (1 - galaxyMix)));
+    const galaxyAlpha = Math.max(0, Math.min(1, galaxyMix));
 
-    // Smoothly interpolated Terrain & Sky colors across Stage 1 -> Stage 2 -> Stage 3
+    const isCity   = cityAlpha > 0.25;
+    const isDesert = desertAlpha > 0.25;
+    const isBridge = bridgeAlpha > 0.25;
+    const isGalaxy = galaxyAlpha > 0.35;
+    const isTunnel = false; // Kept strictly to 4 calm, scenic stages per level
+
+    // Smoothly interpolated Terrain & Sky colors across Stage 1 -> Stage 2 -> Stage 3 -> Stage 4 (Galaxy)
     let curGroundTop = lerpHex(pal.cityGroundTop, pal.desertTop, desertMix);
     let curGroundBot = lerpHex(pal.cityGroundBot, pal.desertBot, desertMix);
     let curSkyTop = lerpHex(pal.skyTop, pal.desertSkyTop, desertMix);
@@ -9153,7 +9247,14 @@ body.is-app .main-content {
       curSkyBot = lerpHex(curSkyBot, pal.skyBot, oceanMix);
     }
 
-    // 1. Smoothly Blended Terrain Ground
+    if (galaxyMix > 0) {
+      curGroundTop = lerpHex(curGroundTop, '#030212', galaxyMix);
+      curGroundBot = lerpHex(curGroundBot, '#0b0626', galaxyMix);
+      curSkyTop = lerpHex(curSkyTop, '#02010a', galaxyMix);
+      curSkyBot = lerpHex(curSkyBot, '#080420', galaxyMix);
+    }
+
+    // 1. Smoothly Blended Terrain / Deep Space Backdrop
     const groundGrad = ctx.createLinearGradient(0, 0, 0, h);
     groundGrad.addColorStop(0, curGroundTop);
     groundGrad.addColorStop(1, curGroundBot);
@@ -9184,6 +9285,128 @@ body.is-app .main-content {
         const rwX = (r * 97) % w;
         ctx.fillRect(rwX, ry, 60, 2);
       }
+      ctx.restore();
+    }
+
+    // Cosmic Galaxy Backdrop: Milky Way Nebulae, Twinkling Stars, Golden Sun & Silver Moon (Stage 4!)
+    if (galaxyAlpha > 0.02) {
+      const gNow = Date.now() * 0.001;
+      ctx.save();
+      ctx.globalAlpha = galaxyAlpha;
+
+      // Left Violet-Rose Cosmic Nebula Cloud
+      const nebL = ctx.createRadialGradient(w * 0.16, h * 0.42, 12, w * 0.18, h * 0.45, 260);
+      nebL.addColorStop(0, 'rgba(192, 132, 252, 0.34)');
+      nebL.addColorStop(0.45, 'rgba(236, 72, 153, 0.16)');
+      nebL.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = nebL;
+      ctx.fillRect(0, 0, w, h);
+
+      // Right Sapphire-Cyan Stardust Nebula Cloud
+      const nebR = ctx.createRadialGradient(w * 0.84, h * 0.38, 12, w * 0.82, h * 0.42, 265);
+      nebR.addColorStop(0, 'rgba(56, 189, 248, 0.32)');
+      nebR.addColorStop(0.48, 'rgba(99, 102, 241, 0.18)');
+      nebR.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = nebR;
+      ctx.fillRect(0, 0, w, h);
+
+      // Twinkling Multi-Colored Galaxy Starfield & 4-Point Sparkling Stars on Both Sides
+      const starColors = ['#ffffff', '#bae6fd', '#fde68a', '#e9d5ff', '#fbcfe8'];
+      for (let s = 0; s < 90; s++) {
+        const side = (s % 2 === 0) ? 0 : 1;
+        const rawX = ((s * 73) % Math.floor(w * 0.38));
+        const sx = side === 0 ? rawX : (w - rawX);
+        const sy = ((s * 59 + Math.floor(roadScroll * (0.04 + (s % 3) * 0.025))) % (h - 24)) + 12;
+        const twinkle = 0.32 + 0.68 * (0.5 + 0.5 * Math.sin(gNow * (2.2 + (s % 4) * 0.7) + s * 1.9));
+        const sr = (s % 7 === 0) ? 2.1 : ((s % 3 === 0) ? 1.4 : 0.95);
+
+        ctx.save();
+        ctx.globalAlpha = galaxyAlpha * twinkle;
+        ctx.fillStyle = starColors[s % starColors.length];
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sparkling 4-point starburst rays on bright stars
+        if (s % 7 === 0) {
+          ctx.strokeStyle = starColors[s % starColors.length];
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(sx - 5.5, sy); ctx.lineTo(sx + 5.5, sy);
+          ctx.moveTo(sx, sy - 5.5); ctx.lineTo(sx, sy + 5.5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Radiant Golden Sun with Corona & Shimmering Solar Rays (Left Cosmic Horizon)
+      const sunX = w * 0.145;
+      const sunY = 175;
+      const sunCorona = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 74);
+      sunCorona.addColorStop(0, 'rgba(254, 249, 195, 0.95)');
+      sunCorona.addColorStop(0.28, 'rgba(251, 191, 36, 0.55)');
+      sunCorona.addColorStop(0.62, 'rgba(234, 88, 12, 0.20)');
+      sunCorona.addColorStop(1, 'rgba(234, 88, 12, 0)');
+      ctx.fillStyle = sunCorona;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 74, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gentle rotating solar corona rays
+      ctx.save();
+      ctx.translate(sunX, sunY);
+      ctx.rotate(gNow * 0.12);
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.35)';
+      ctx.lineWidth = 1.6;
+      for (let srIdx = 0; srIdx < 12; srIdx++) {
+        const ang = (srIdx * Math.PI) / 6;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * 28, Math.sin(ang) * 28);
+        ctx.lineTo(Math.cos(ang) * (39 + (srIdx % 2) * 7), Math.sin(ang) * (39 + (srIdx % 2) * 7));
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const sunBody = ctx.createRadialGradient(sunX - 6, sunY - 6, 3, sunX, sunY, 26);
+      sunBody.addColorStop(0, '#ffffff');
+      sunBody.addColorStop(0.45, '#fde047');
+      sunBody.addColorStop(0.85, '#f59e0b');
+      sunBody.addColorStop(1, '#ea580c');
+      ctx.fillStyle = sunBody;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Luminous Silver-Blue Cratered Moon (Right Cosmic Horizon)
+      const moonX = w * 0.855;
+      const moonY = 146;
+      const moonHalo = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 54);
+      moonHalo.addColorStop(0, 'rgba(224, 242, 254, 0.45)');
+      moonHalo.addColorStop(0.55, 'rgba(125, 211, 252, 0.15)');
+      moonHalo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = moonHalo;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 54, 0, Math.PI * 2);
+      ctx.fill();
+
+      const moonBody = ctx.createRadialGradient(moonX - 7, moonY - 7, 3, moonX, moonY, 21);
+      moonBody.addColorStop(0, '#ffffff');
+      moonBody.addColorStop(0.55, '#e2e8f0');
+      moonBody.addColorStop(0.88, '#94a3b8');
+      moonBody.addColorStop(1, '#475569');
+      ctx.fillStyle = moonBody;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 21, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle realistic lunar craters
+      ctx.fillStyle = 'rgba(100, 116, 139, 0.36)';
+      [[-5, -4, 4.2], [6, 3, 5.2], [-3, 8, 3.0], [5, -8, 2.5]].forEach(([cxOff, cyOff, cr]) => {
+        ctx.beginPath();
+        ctx.arc(moonX + cxOff, moonY + cyOff, cr, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
       ctx.restore();
     }
 
@@ -9239,34 +9462,42 @@ body.is-app .main-content {
       const stripeIdx = Math.floor((roadScroll / segLength) - i);
       const isRed = (Math.abs(stripeIdx) % 2 === 0);
 
-      // Asphalt
+      // Asphalt (Starlight Obsidian-Indigo during Cosmic Galaxy Road!)
       ctx.beginPath();
       ctx.moveTo(cx1 - rw1, y1);
       ctx.lineTo(cx1 + rw1, y1);
       ctx.lineTo(cx2 + rw2, y2);
       ctx.lineTo(cx2 - rw2, y2);
       ctx.closePath();
-      ctx.fillStyle = (Math.abs(stripeIdx) % 2 === 0) ? pal.roadLight : pal.roadDark;
+      if (isGalaxy) {
+        ctx.fillStyle = (Math.abs(stripeIdx) % 2 === 0) ? '#100c2e' : '#09071d';
+      } else {
+        ctx.fillStyle = (Math.abs(stripeIdx) % 2 === 0) ? pal.roadLight : pal.roadDark;
+      }
       ctx.fill();
 
-      // Left Kerb / Bridge Railing
+      // Left Kerb / Bridge Railing / Cosmic Galaxy Neon Edge
+      const kerbColor = isGalaxy
+        ? (isRed ? '#a855f7' : '#38bdf8')
+        : (isBridge ? '#38bdf8' : (isRed ? '#ef4444' : '#f8fafc'));
+
       ctx.beginPath();
       ctx.moveTo(cx1 - rw1, y1);
       ctx.lineTo(cx1 - rw1 - kw1, y1);
       ctx.lineTo(cx2 - rw2 - kw2, y2);
       ctx.lineTo(cx2 - rw2, y2);
       ctx.closePath();
-      ctx.fillStyle = isBridge ? '#38bdf8' : (isRed ? '#ef4444' : '#f8fafc');
+      ctx.fillStyle = kerbColor;
       ctx.fill();
 
-      // Right Kerb / Bridge Railing
+      // Right Kerb / Bridge Railing / Cosmic Galaxy Neon Edge
       ctx.beginPath();
       ctx.moveTo(cx1 + rw1, y1);
       ctx.lineTo(cx1 + rw1 + kw1, y1);
       ctx.lineTo(cx2 + rw2 + kw2, y2);
       ctx.lineTo(cx2 + rw2, y2);
       ctx.closePath();
-      ctx.fillStyle = isBridge ? '#38bdf8' : (isRed ? '#ef4444' : '#f8fafc');
+      ctx.fillStyle = kerbColor;
       ctx.fill();
 
       // Center Lane Divider (Yellow Dashes)
@@ -9552,27 +9783,105 @@ body.is-app .main-content {
       ctx.restore();
     }
 
-    // Top-Center Stage Indicator Pill (Stage 1/3 -> 2/3 -> 3/3)
-    ctx.save();
-    const biomeLabel = (stageProgress >= 0.666)
-      ? '🌊 STAGE 3/3 • OCEAN BRIDGE'
-      : (stageProgress >= 0.333 ? '🏜️ STAGE 2/3 • DESERT HIGHWAY' : '🏙️ STAGE 1/3 • CITY EXPRESSWAY');
-    ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    const bMet = ctx.measureText(biomeLabel);
-    const bpW = bMet.width + 20;
-    ctx.fillStyle = pal.badgeBg;
-    ctx.strokeStyle = pal.badgeBorder;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect((w - bpW) / 2, 12, bpW, 24, 12);
-    else ctx.rect((w - bpW) / 2, 12, bpW, 24);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = pal.badgeText;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(biomeLabel, w / 2, 24);
-    ctx.restore();
+    // Cosmic Galaxy Roadside Planets (Saturn with Rings, Sapphire Earth, Crimson Mars, Violet Ice Giant)
+    if (galaxyAlpha > 0.03) {
+      ctx.save();
+      ctx.globalAlpha = galaxyAlpha;
+      const planetTrack = 2400;
+      const planetDefs = [
+        { side: -1, offset: 115, r: 28, c1: '#fef3c7', c2: '#f59e0b', c3: '#78350f', hasRings: true, ringColor: 'rgba(253, 230, 138, 0.72)' },
+        { side: 1,  offset: 105, r: 23, c1: '#bae6fd', c2: '#0284c7', c3: '#1e3a8a', hasClouds: true, hasRings: false },
+        { side: -1, offset: 95,  r: 19, c1: '#fed7aa', c2: '#ea580c', c3: '#7c2d12', hasMoon: true, hasRings: false },
+        { side: 1,  offset: 120, r: 25, c1: '#f3e8ff', c2: '#a855f7', c3: '#3b0764', hasRings: true, ringColor: 'rgba(196, 181, 253, 0.65)' },
+        { side: -1, offset: 110, r: 21, c1: '#a7f3d0', c2: '#10b981', c3: '#064e3b', hasMoon: true, hasRings: false },
+        { side: 1,  offset: 98,  r: 18, c1: '#fecdd3', c2: '#f43f5e', c3: '#881337', hasRings: false }
+      ];
+
+      for (let p = 0; p < planetDefs.length; p++) {
+        const pd = planetDefs[p];
+        const rawD = (p * (planetTrack / planetDefs.length) - (roadScroll * 0.62)) % planetTrack;
+        const dist = rawD < 0 ? rawD + planetTrack : rawD;
+        const prog = 1.0 - (dist / planetTrack);
+
+        if (prog > 0.08 && prog < 0.94) {
+          const pt = Math.pow(prog, 1.85);
+          const py = getY(pt) - (38 + (p % 3) * 24) * prog;
+          const pcx = getCX(pt);
+          const prw = getRW(pt);
+          const px = pcx + pd.side * (prw + pd.offset * prog);
+          const pr = Math.max(4, pd.r * (0.28 + 0.85 * prog));
+
+          ctx.save();
+          // Outer planetary atmosphere glow
+          const atm = ctx.createRadialGradient(px, py, pr * 0.6, px, py, pr * 1.8);
+          atm.addColorStop(0, pd.c2 + '44');
+          atm.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = atm;
+          ctx.beginPath();
+          ctx.arc(px, py, pr * 1.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Back half of planetary rings (drawn behind sphere)
+          if (pd.hasRings) {
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(pd.side * -0.32);
+            ctx.strokeStyle = pd.ringColor;
+            ctx.lineWidth = Math.max(1.4, pr * 0.22);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, pr * 2.15, pr * 0.55, 0, Math.PI, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 3D Spherical Planet Body
+          const pGrad = ctx.createRadialGradient(px - pr * 0.35, py - pr * 0.35, pr * 0.12, px, py, pr);
+          pGrad.addColorStop(0, pd.c1);
+          pGrad.addColorStop(0.48, pd.c2);
+          pGrad.addColorStop(1, pd.c3);
+          ctx.fillStyle = pGrad;
+          ctx.beginPath();
+          ctx.arc(px, py, pr, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Subtle atmospheric bands or emerald cloud swirl
+          if (pd.hasClouds) {
+            ctx.fillStyle = 'rgba(110, 231, 183, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(px - pr * 0.18, py - pr * 0.1, pr * 0.45, pr * 0.22, -0.3, 0, Math.PI * 2);
+            ctx.ellipse(px + pr * 0.22, py + pr * 0.25, pr * 0.38, pr * 0.18, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Front half of planetary rings (drawn in front of sphere for true 3D overlap!)
+          if (pd.hasRings) {
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(pd.side * -0.32);
+            ctx.strokeStyle = pd.ringColor;
+            ctx.lineWidth = Math.max(1.6, pr * 0.24);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, pr * 2.15, pr * 0.55, 0, 0, Math.PI);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Orbiting Mini-Moon
+          if (pd.hasMoon) {
+            const mAng = Date.now() * 0.0012 + p * 2.1;
+            const mx = px + Math.cos(mAng) * (pr * 1.65);
+            const my = py + Math.sin(mAng) * (pr * 0.65);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(mx, my, Math.max(1.8, pr * 0.22), 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
 
     // 4. Street Lamps (only during calm Stage 1 City Expressway)
     if (cityAlpha > 0.35) {
@@ -9709,6 +10018,22 @@ body.is-app .main-content {
 
     // 10. Course Mini-Map Radar (Top-Left, matching user request)
     drawCourseMiniMap(ctx, 95, 88, 56);
+
+    // Subtle Paused Banner if Car Race was auto-paused on tab switch
+    if (carRunning && carPaused && !carFinished) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(10, 15, 30, 0.52)';
+      ctx.fillRect(0, 0, w, h);
+      ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillStyle = '#f59e0b';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⏸ RACE PAUSED', w / 2, h / 2 - 14);
+      ctx.font = '14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText('Type the next letter or press [ Space ] to resume', w / 2, h / 2 + 16);
+      ctx.restore();
+    }
   }
   function drawPlayerSupercar(ctx, cx, cy, speed) {
     const now = Date.now();
@@ -11356,7 +11681,7 @@ body.is-app .main-content {
     // Global Speed Test Shortcuts (Tab+Enter, Esc, Enter in modal)
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (state.currentView === 'speedtest' && state.speedtest.status === 'running') {
+        if (state.currentView === 'speedtest' && (state.speedtest.status === 'running' || state.speedtest.status === 'paused')) {
           resetSpeedtest();
         }
       }
