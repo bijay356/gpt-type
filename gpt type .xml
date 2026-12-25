@@ -3487,6 +3487,7 @@ body.is-app .main-content {
     }
     if (exceptView !== 'car' && typeof carRunning !== 'undefined' && carRunning && !carPaused && !carFinished) {
       carPaused = true;
+      if (typeof carPauseStartTime !== 'undefined') carPauseStartTime = Date.now();
       stopCarEngineAudio();
       try { drawCarScene(); } catch (e) {}
     }
@@ -3503,9 +3504,7 @@ body.is-app .main-content {
       window.location.href = (viewName === 'speedtest' ? '/' : '/#' + viewName);
       return;
     }
-    if (state.currentView !== viewName) {
-      pauseAllActiveModes(viewName);
-    }
+    pauseAllActiveModes(viewName);
     state.currentView = viewName;
     document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active'));
     document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
@@ -8687,6 +8686,8 @@ body.is-app .main-content {
   let carTimeLimit = 60;
   let carTimeRemaining = 60;
   let carRaceStartTime = null;
+  let carPauseStartTime = null;
+  let carTotalPausedMs = 0;
   let carLastFrameTime = null;
   let carTotalKeys = 0;
   let carCorrectKeys = 0;
@@ -8955,6 +8956,10 @@ body.is-app .main-content {
     if (carFinished) return;
     if (carPaused) {
       if (!['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'CapsLock'].includes(key)) {
+        if (carPauseStartTime) {
+          carTotalPausedMs += Math.max(0, Date.now() - carPauseStartTime);
+          carPauseStartTime = null;
+        }
         carPaused = false;
         carLastFrameTime = performance.now();
         if (carAudioActive) updateCarEngineAudio();
@@ -9088,8 +9093,9 @@ body.is-app .main-content {
 
     const boundaryKm = getCarTargetBoundaryKm(carTimeLimit);
 
+    const activeElapsedSec = Math.max(0, (now - carRaceStartTime - carTotalPausedMs) / 1000);
     if (carTimeLimit > 0) {
-      carTimeRemaining = Math.max(0, carTimeLimit - ((now - carRaceStartTime) / 1000));
+      carTimeRemaining = Math.max(0, carTimeLimit - activeElapsedSec);
       // Victory condition: Boundary reached in time!
       if (boundaryKm > 0 && carDistanceKm >= boundaryKm) {
         finishCarRace(true);
@@ -9101,7 +9107,7 @@ body.is-app .main-content {
         return;
       }
     } else {
-      carTimeRemaining = (now - carRaceStartTime) / 1000;
+      carTimeRemaining = activeElapsedSec;
     }
 
     roadCurveTimer += dt;
@@ -9167,7 +9173,6 @@ body.is-app .main-content {
     }
 
     // Keep top of highway clean & immersive (progress shown smoothly on HUD track bar)
-    void ms;
   }
 
   function drawCarScene() {
@@ -11339,26 +11344,26 @@ body.is-app .main-content {
             </div>
             <div class="roadmap-milestones">
               <div class="roadmap-step">
-                <span class="step-icon">🚦</span>
-                <span class="step-name">Start</span>
+                <span class="step-icon">🏙️</span>
+                <span class="step-name">City</span>
                 <span class="step-dist">0.0 km</span>
               </div>
               <div class="roadmap-line"></div>
               <div class="roadmap-step">
-                <span class="step-icon">🌉</span>
-                <span class="step-name">Sky Bridge</span>
+                <span class="step-icon">🏜️</span>
+                <span class="step-name">Desert</span>
                 <span class="step-dist" id="stepSkyDist">0.38 km</span>
               </div>
               <div class="roadmap-line"></div>
               <div class="roadmap-step">
-                <span class="step-icon">🌁</span>
+                <span class="step-icon">🌉</span>
                 <span class="step-name">Ocean Bridge</span>
                 <span class="step-dist" id="stepBridgeDist">0.75 km</span>
               </div>
               <div class="roadmap-line"></div>
               <div class="roadmap-step">
-                <span class="step-icon">🚇</span>
-                <span class="step-name">Cyber Tunnel</span>
+                <span class="step-icon">🌌</span>
+                <span class="step-name">Galaxy Road</span>
                 <span class="step-dist" id="stepTunnelDist">1.15 km</span>
               </div>
               <div class="roadmap-line"></div>
@@ -11477,7 +11482,7 @@ body.is-app .main-content {
       'btnMobileKbCar',
       'car',
       (ch) => {
-        if (!carRunning || carPaused || carFinished) return;
+        if (!carRunning || carFinished) return;
         handleCarKey(ch);
       },
       null
@@ -11504,6 +11509,8 @@ body.is-app .main-content {
     carRecentKeystrokes = [];
     window._gptCarAllKeyTs = [];
     carRaceStartTime = Date.now();
+    carPauseStartTime = null;
+    carTotalPausedMs = 0;
     carLastFrameTime = performance.now();
 
     initCarAudio();
@@ -11540,8 +11547,12 @@ body.is-app .main-content {
     carRunning = false;
     stopCarEngineAudio();
 
+    if (carPauseStartTime) {
+      carTotalPausedMs += Math.max(0, Date.now() - carPauseStartTime);
+      carPauseStartTime = null;
+    }
     const boundaryKm = getCarTargetBoundaryKm(carTimeLimit);
-    const elapsedSec = Math.max(1, (Date.now() - carRaceStartTime) / 1000);
+    const elapsedSec = Math.max(1, (Date.now() - carRaceStartTime - carTotalPausedMs) / 1000);
     const elapsedMin = elapsedSec / 60;
     const avgWpm = Math.round((carCorrectKeys / 5) / elapsedMin);
     const acc = carTotalKeys > 0 ? Math.round((carCorrectKeys / carTotalKeys) * 100) : 100;
