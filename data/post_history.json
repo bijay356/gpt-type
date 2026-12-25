@@ -1,6 +1,6 @@
 {
-  "total_posts_published": 145,
-  "last_run_timestamp": "2026-12-23T18:21:08.872940+00:00",
+  "total_posts_published": 146,
+  "last_run_timestamp": "2026-12-25T18:00:26.985090+00:00",
   "published_posts": [
     {
       "id": "6385972940209506963",
@@ -5464,7 +5464,45 @@
           "reason": "No webhook URL configured"
         }
       }
+    },
+    {
+      "id": "2222717586612225145",
+      "title": "How To Improve Typing Warmup Routine 5 Minute Daily Exercises With Daily Practice",
+      "url": "https://www.gpttyping.com/2026/12/how-to-improve-typing-warmup-routine-5.html",
+      "status": "LIVE",
+      "primary_keyword": "typing warmup routine 5 minute daily exercises",
+      "cluster_id": "speed_boosters",
+      "cluster_name": "Speed Boosters & WPM Milestones",
+      "published_at": "2026-12-25T18:00:26.985090+00:00",
+      "social_broadcast": {
+        "telegram": {
+          "status": "success"
+        },
+        "twitter": {
+          "status": "skipped",
+          "reason": "Credentials missing"
+        },
+        "facebook": {
+          "status": "skipped",
+          "reason": "Credentials missing"
+        },
+        "linkedin": {
+          "status": "success"
+        },
+        "reddit": {
+          "status": "skipped",
+          "reason": "Credentials missing"
+        },
+        "instagram": {
+          "status": "skipped",
+          "reason": "Credentials missing"
+        },
+        "universal_webhook": {
+          "status": "skipped",
+          "reason": "No webhook URL configured"
+        }
+      }
     }
   ],
-  "cluster_rotation_index": 0
+  "cluster_rotation_index": 1
 }
