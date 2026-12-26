@@ -4,12 +4,21 @@
 <head>
   <!-- Google AdSense Auto Ads &amp; Verification -->
   <script async='async' crossorigin='anonymous' src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'/>
-  <!-- Google Analytics (G-1Q74QL70V5) is managed automatically via Blogger Settings -->
+  <!-- Google tag (gtag.js) - Official GA4 Stream G-1Q74QL70V5 (www.gpttyping.com) -->
+  <script async='async' src='https://www.googletagmanager.com/gtag/js?id=G-1Q74QL70V5'/>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag(&#39;js&#39;, new Date());
+    gtag(&#39;config&#39;, &#39;G-1Q74QL70V5&#39;);
+  </script>
 
   <meta charset='utf-8'/>
   <meta content='width=device-width, initial-scale=1.0, viewport-fit=cover' name='viewport'/>
   <b:if cond='data:view.isHomepage'>
     <title>GPT-TYPING &#8211; Free Online Typing Speed Test &amp; Touch Typing Tutor (123+ Languages)</title>
+  <b:elseif cond='data:view.isSingleItem'/>
+    <title><data:view.title.escaped/> &#8211; GPT-TYPING</title>
   <b:else/>
     <title><data:blog.pageTitle/></title>
   </b:if>
@@ -18,6 +27,10 @@
     <meta expr:content='data:blog.metaDescription' name='description'/>
     <meta expr:content='data:blog.metaDescription' property='og:description'/>
     <meta expr:content='data:blog.metaDescription' name='twitter:description'/>
+  <b:elseif cond='!data:view.isHomepage and data:view.description'/>
+    <meta expr:content='data:view.description' name='description'/>
+    <meta expr:content='data:view.description' property='og:description'/>
+    <meta expr:content='data:view.description' name='twitter:description'/>
   <b:else/>
     <meta content='Best free typing tool &amp; speed test in 123+ languages with fun typing games. Track WPM, accuracy &amp; consistency on any device.' name='description'/>
     <meta content='Best free typing tool &amp; speed test in 123+ languages with fun typing games. Track WPM, accuracy &amp; consistency on any device.' property='og:description'/>
