@@ -280,11 +280,11 @@ body.is-app .main-content:has(#viewGame.active) {
 .car-canvas-wrap {
   position: relative;
   aspect-ratio: 960 / 520;
-  width: min(100%, 920px, calc((100vh - 166px) * 960 / 520));
-  width: min(100%, 920px, calc((100dvh - 166px) * 960 / 520));
+  width: min(100%, 920px, calc((100vh - 184px) * 960 / 520));
+  width: min(100%, 920px, calc((100dvh - 184px) * 960 / 520));
   max-width: 920px;
-  max-height: calc(100vh - 166px);
-  max-height: calc(100dvh - 166px);
+  max-height: calc(100vh - 184px);
+  max-height: calc(100dvh - 184px);
   min-height: 210px;
   margin: 0 auto;
   border-radius: var(--radius-lg, 12px);
@@ -1037,10 +1037,10 @@ body.is-app .main-content {
     display: block !important;
   }
   .car-canvas-wrap {
-    width: min(100%, calc((100vh - 214px) * 960 / 520)) !important;
-    width: min(100%, calc((100dvh - 214px) * 960 / 520)) !important;
-    max-height: calc(100vh - 214px) !important;
-    max-height: calc(100dvh - 214px) !important;
+    width: min(100%, calc((100vh - 226px) * 960 / 520)) !important;
+    width: min(100%, calc((100dvh - 226px) * 960 / 520)) !important;
+    max-height: calc(100vh - 226px) !important;
+    max-height: calc(100dvh - 226px) !important;
     min-height: 175px !important;
     aspect-ratio: 960 / 520 !important;
   }
