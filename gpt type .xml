@@ -173,10 +173,13 @@ body.is-desktop-app .speedtest-ad-container,body.is-app-launcher .speedtest-ad-c
   justify-content: flex-start;
   align-items: center;
   width: 100%;
-  max-height: calc(100vh - 64px);
-  overflow: hidden;
-  padding: 0.2rem 0.5rem 0.35rem;
+  padding: 0.1rem 0.5rem 0.15rem;
   box-sizing: border-box;
+}
+body.is-app .main-content:has(#viewCar.active),
+body.is-app .main-content:has(#viewGame.active) {
+  padding-top: 0.35rem !important;
+  padding-bottom: 0.35rem !important;
 }
 .car-hud {
   display: flex;
@@ -187,16 +190,17 @@ body.is-desktop-app .speedtest-ad-container,body.is-app-launcher .speedtest-ad-c
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md, 10px);
-  padding: 3px 6px;
-  margin-top: 2px;
+  padding: 3px 8px;
+  margin-top: 0;
   margin-bottom: 5px;
-  max-width: 960px;
+  max-width: 920px;
   width: 100%;
   flex-shrink: 0;
   box-shadow: 0 2px 10px rgba(0,0,0,0.15);
   font-size: 0.76rem;
   overflow: hidden;
   white-space: nowrap;
+  box-sizing: border-box;
 }
 .car-hud-left {
   display: flex;
@@ -275,10 +279,13 @@ body.is-desktop-app .speedtest-ad-container,body.is-app-launcher .speedtest-ad-c
 }
 .car-canvas-wrap {
   position: relative;
-  width: 100%;
-  max-width: 960px;
-  max-height: calc(100vh - 120px);
   aspect-ratio: 960 / 520;
+  width: min(100%, 920px, calc((100vh - 166px) * 960 / 520));
+  width: min(100%, 920px, calc((100dvh - 166px) * 960 / 520));
+  max-width: 920px;
+  max-height: calc(100vh - 166px);
+  max-height: calc(100dvh - 166px);
+  min-height: 210px;
   margin: 0 auto;
   border-radius: var(--radius-lg, 12px);
   overflow: hidden;
@@ -295,6 +302,9 @@ body.is-desktop-app .speedtest-ad-container,body.is-app-launcher .speedtest-ad-c
   object-fit: contain;
   background: #070a16;
 }
+#carGameOverlay {
+  padding: 0.5rem !important;
+}
 #carGameOverlay.hidden, .game-overlay.hidden {
   display: none !important;
 }
@@ -302,13 +312,29 @@ body.is-desktop-app .speedtest-ad-container,body.is-app-launcher .speedtest-ad-c
   background: var(--bg-card, #1e293b);
   border: 1.5px solid var(--border-color);
   border-radius: 14px;
-  padding: 12px 20px;
-  max-width: 480px;
-  max-height: 490px;
-  width: 90%;
+  padding: 10px 18px;
+  max-width: 470px;
+  max-height: calc(100% - 8px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  width: 92%;
   text-align: center;
   box-shadow: 0 20px 50px rgba(0,0,0,0.6);
   animation: carModalSlideUp 0.3s cubic-bezier(0.16,1,0.3,1);
+  box-sizing: border-box;
+}
+@media (max-height: 760px) {
+  .car-modal-content { padding: 8px 14px; }
+  .car-modal-icon { font-size: 1.3rem !important; margin-bottom: 0 !important; }
+  .car-modal-content h2 { font-size: 1.12rem !important; margin-bottom: 2px !important; }
+  .car-modal-content p { font-size: 0.74rem !important; margin-bottom: 4px !important; line-height: 1.3 !important; }
+  .car-modal-options { margin: 5px 0 !important; }
+  .car-boundary-roadmap { padding: 0.3rem 0.5rem !important; margin: 0.3rem auto 0.4rem !important; }
+  .car-overlay-actions { margin-top: 5px !important; }
+  .btn-car-start { padding: 7px 18px !important; font-size: 0.94rem !important; }
+  .car-results-grid { gap: 6px !important; margin: 8px 0 !important; }
+  .car-res-box { padding: 5px 9px !important; }
+  .car-res-val { font-size: 1.08rem !important; }
 }
 @keyframes carModalSlideUp {
   from { transform: translateY(20px); opacity: 0; }
@@ -1011,9 +1037,12 @@ body.is-app .main-content {
     display: block !important;
   }
   .car-canvas-wrap {
-    max-height: none !important;
-    width: 100% !important;
-    min-height: 360px !important;
+    width: min(100%, calc((100vh - 214px) * 960 / 520)) !important;
+    width: min(100%, calc((100dvh - 214px) * 960 / 520)) !important;
+    max-height: calc(100vh - 214px) !important;
+    max-height: calc(100dvh - 214px) !important;
+    min-height: 175px !important;
+    aspect-ratio: 960 / 520 !important;
   }
   .car-modal-content {
     max-height: 92% !important;
