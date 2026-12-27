@@ -7097,16 +7097,15 @@ body.is-app .main-content {
     return Math.max(0, (now - gameStartTime - totalPausedTime) / 1000);
   }
 
-  // Humanly carryable, silky-smooth 0 -> 30+ minute acceleration (~10 WPM at 0m -> ~18 WPM at 10m -> ~38 WPM at 30m)
+  // Humanly carryable, constantly increasing speed from second 0 through 30m, 1hr, 2hr+ (no flat cap!)
   const RAMAYAN_SPEED_NODES = [
-    [0,    1.00], // 0:00  - Stage 1: Moonlit Forest (~8.5s across screen)
-    [180,  1.22], // 3:00  - Stage 2: Desert Volcano (~7.0s across screen)
-    [600,  1.50], // 10:00 - Stage 3: Crimson Canyon (~5.7s across screen)
-    [900,  1.75], // 15:00 - Stage 4: Stormy Ocean Causeway (~4.9s across screen)
-    [1200, 2.00], // 20:00 - Stage 5: Volcanic Solar Eclipse (~4.3s across screen)
-    [1500, 2.25], // 25:00 - Stage 6: Cosmic Galaxy & Jupiter (~3.8s across screen)
-    [1800, 2.55], // 30:00 - 30-Minute Celestial Finale (~3.35s across screen)
-    [2400, 2.80]  // 40:00+ smooth endurance cap
+    [0,    1.00], // 0:00  - Stage 1: Moonlit Forest
+    [180,  1.22], // 3:00  - Stage 2: Desert Volcano
+    [600,  1.50], // 10:00 - Stage 3: Crimson Canyon
+    [900,  1.75], // 15:00 - Stage 4: Stormy Ocean Causeway
+    [1200, 2.00], // 20:00 - Stage 5: Volcanic Solar Eclipse
+    [1500, 2.25], // 25:00 - Stage 6: Cosmic Galaxy & Jupiter
+    [1800, 2.55]  // 30:00 - Loop-back threshold (+0.035x/min continuously forever after 30m!)
   ];
 
   function getGameSpeed() {
@@ -7120,7 +7119,44 @@ body.is-app .main-content {
         return n0[1] + (n1[1] - n0[1]) * u;
       }
     }
-    return RAMAYAN_SPEED_NODES[RAMAYAN_SPEED_NODES.length - 1][1];
+    // Beyond 30:00 (1800s): constantly increases every second (+0.035x per minute -> 3.60x at 1hr, 4.65x at 1.5hr, etc.)
+    const extraMin = Math.max(0, (elapsedSec - 1800) / 60);
+    return 2.55 + extraMin * 0.035;
+  }
+
+  function getRamayanStageState(elapsedSec) {
+    // First 30 minutes: 0m, 3m, 10m, 15m, 20m, 25m
+    if (elapsedSec < 1800) {
+      let baseIdx = 0;
+      for (let i = RAMAYAN_STAGE_THRESHOLDS.length - 1; i >= 0; i--) {
+        if (elapsedSec >= RAMAYAN_STAGE_THRESHOLDS[i]) {
+          baseIdx = i;
+          break;
+        }
+      }
+      return {
+        currIdx: baseIdx,
+        prevIdx: Math.max(0, baseIdx - 1),
+        isTransition: baseIdx > 0 && (elapsedSec - RAMAYAN_STAGE_THRESHOLDS[baseIdx]) < RAMAYAN_FADE_SEC,
+        sinceSwitch: baseIdx > 0 ? (elapsedSec - RAMAYAN_STAGE_THRESHOLDS[baseIdx]) : 999,
+        cycleCount: 0,
+        transitionOrdinal: baseIdx
+      };
+    }
+    // 30:00+ Endless Marathon Loop: smoothly cycles through all 6 worlds every 5 minutes (300s) forever!
+    const postSec = elapsedSec - 1800;
+    const stepNum = Math.floor(postSec / 300); // 0 at 30m (World 1), 1 at 35m (World 2), ..., 6 at 60m (World 1)...
+    const currIdx = ((stepNum % 6) + 6) % 6;
+    const prevIdx = (currIdx + 5) % 6; // At 30:00 (currIdx=0), prevIdx=5 (Cosmic Galaxy -> Moonlit Forest smooth blend!)
+    const sinceSwitch = postSec - stepNum * 300;
+    return {
+      currIdx: currIdx,
+      prevIdx: prevIdx,
+      isTransition: sinceSwitch >= 0 && sinceSwitch < RAMAYAN_FADE_SEC,
+      sinceSwitch: sinceSwitch,
+      cycleCount: 1 + Math.floor(stepNum / 6),
+      transitionOrdinal: 6 + stepNum
+    };
   }
 
   // Zero-GC cached 64x64 radial puff sprite (eliminates 2,500+ CanvasGradient allocations/sec!)
@@ -7681,45 +7717,33 @@ body.is-app .main-content {
     _ramayanLastFrameMs = nowMs;
 
     const elapsedSec = getGameElapsedSeconds();
-    let baseIdx = 0;
-    for (let i = RAMAYAN_STAGE_THRESHOLDS.length - 1; i >= 0; i--) {
-      if (elapsedSec >= RAMAYAN_STAGE_THRESHOLDS[i]) {
-        baseIdx = i;
-        break;
+    const st = getRamayanStageState(elapsedSec);
+    // Boost cosmic radiance on cycle 1+ loops so post-30m worlds feel even more epic!
+    const climaxBoost = st.cycleCount > 0 ? Math.min(1, 0.55 + st.cycleCount * 0.2) : 0;
+
+    // Smooth 8-second cubic Hermite cross-fade on every world transition (3m, 10m, 15m, 20m, 25m, 30m, 35m, 40m... forever!)
+    if (st.isTransition) {
+      const u = st.sinceSwitch / RAMAYAN_FADE_SEC;
+      const smoothAlpha = u * u * (3 - 2 * u);
+      drawSingleRamayanStage(ctx, W, H, st.prevIdx, _ramayanAnimClock, climaxBoost);
+
+      if (!_ramayanBlendCanvas) {
+        _ramayanBlendCanvas = document.createElement('canvas');
       }
-    }
-
-    // 30-Minute (1800s) Celestial Climax smooth ramp
-    const climaxBoost = elapsedSec >= 1800 ? Math.min(1, (elapsedSec - 1800) / RAMAYAN_FADE_SEC) : 0;
-
-    // Smooth 8-second cubic Hermite cross-fade when entering a new stage (at 3m, 10m, 15m, 20m, 25m)
-    if (baseIdx > 0) {
-      const sinceSwitch = elapsedSec - RAMAYAN_STAGE_THRESHOLDS[baseIdx];
-      if (sinceSwitch >= 0 && sinceSwitch < RAMAYAN_FADE_SEC) {
-        const u = sinceSwitch / RAMAYAN_FADE_SEC;
-        const smoothAlpha = u * u * (3 - 2 * u);
-        drawSingleRamayanStage(ctx, W, H, baseIdx - 1, _ramayanAnimClock, 0);
-
-        if (!_ramayanBlendCanvas) {
-          _ramayanBlendCanvas = document.createElement('canvas');
-        }
-        if (_ramayanBlendCanvas.width !== W || _ramayanBlendCanvas.height !== H) {
-          _ramayanBlendCanvas.width = W;
-          _ramayanBlendCanvas.height = H;
-        }
-        const bctx = _ramayanBlendCanvas.getContext('2d');
-        bctx.clearRect(0, 0, W, H);
-        drawSingleRamayanStage(bctx, W, H, baseIdx, _ramayanAnimClock, climaxBoost);
-
-        ctx.save();
-        ctx.globalAlpha = smoothAlpha;
-        ctx.drawImage(_ramayanBlendCanvas, 0, 0, W, H);
-        ctx.restore();
-      } else {
-        drawSingleRamayanStage(ctx, W, H, baseIdx, _ramayanAnimClock, climaxBoost);
+      if (_ramayanBlendCanvas.width !== W || _ramayanBlendCanvas.height !== H) {
+        _ramayanBlendCanvas.width = W;
+        _ramayanBlendCanvas.height = H;
       }
+      const bctx = _ramayanBlendCanvas.getContext('2d');
+      bctx.clearRect(0, 0, W, H);
+      drawSingleRamayanStage(bctx, W, H, st.currIdx, _ramayanAnimClock, climaxBoost);
+
+      ctx.save();
+      ctx.globalAlpha = smoothAlpha;
+      ctx.drawImage(_ramayanBlendCanvas, 0, 0, W, H);
+      ctx.restore();
     } else {
-      drawSingleRamayanStage(ctx, W, H, 0, _ramayanAnimClock, 0);
+      drawSingleRamayanStage(ctx, W, H, st.currIdx, _ramayanAnimClock, climaxBoost);
     }
 
     // Subtle bottom shadow gradient behind character nameplates for 100% crisp readability
@@ -8118,7 +8142,7 @@ body.is-app .main-content {
           targetArrow: arrow,
           spawnedAt: Date.now(),
           angle: angle,
-          speed: 24
+          speed: Math.max(24, Math.round(14 * getGameSpeed()))
         });
         synthBeep(950, 0.07, 'sawtooth', 0.14);
       }
@@ -8190,7 +8214,7 @@ body.is-app .main-content {
     gameLoopId = requestAnimationFrame(gameLoop);
   }
 
-  const RAMAYAN_SCORE_TIERS = [500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000, 1500000, 2000000, 2500000, 3000000, 5000000, 10000000];
+  const RAMAYAN_SCORE_TIERS = [500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000, 2500000, 5000000, 10000000, 25000000, 50000000, 100000000, 250000000, 500000000, 1000000000];
 
   function updateGameState() {
     const canvas = document.getElementById('gameCanvas');
@@ -8205,12 +8229,8 @@ body.is-app .main-content {
     const currentSpeedMult = getGameSpeed();
     const elapsedSec = gameStartTime ? Math.max(0, (now - gameStartTime - totalPausedTime) / 1000) : 0;
 
-    // Major Battle World Transition Chime at 3m, 10m, 15m, 20m, 25m, and 30m
-    const stageMarks = [180, 600, 900, 1200, 1500, 1800];
-    let reachedStageMark = 0;
-    for (let sIdx = 0; sIdx < stageMarks.length; sIdx++) {
-      if (elapsedSec >= stageMarks[sIdx]) reachedStageMark = sIdx + 1;
-    }
+    // Major Battle World Transition Chime at 3m, 10m, 15m, 20m, 25m, 30m, and every 5m endless loop thereafter!
+    const reachedStageMark = getRamayanStageState(elapsedSec).transitionOrdinal;
     if (reachedStageMark > lastStageAnnouncementIdx) {
       lastStageAnnouncementIdx = reachedStageMark;
       synthBeep(587.33, 0.09, 'triangle', 0.20);
